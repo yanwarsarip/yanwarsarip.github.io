@@ -1,5 +1,5 @@
 const github = "https://github.com/ripyanr";
-const repositories = [
+const repositorySnapshot = [
   {
     name: "raccount-sso",
     title: "RAccount SSO",
@@ -194,6 +194,18 @@ const repositories = [
     tools: ["Delphi", "Pascal", "Windows"],
   },
 ];
+let repositories = repositorySnapshot;
+const repositoryMetadata = new Map(
+  repositorySnapshot.map((repo) => [repo.name.toLowerCase(), repo]),
+);
+const featuredNames = ["raccount-sso", "RAccount-Laravel-SSO", "idict"];
+const repositoryCacheKey = "ripyanr-public-repositories-v1";
+const refreshInterval = 10 * 60 * 1000;
+let lastRepositorySync = 0;
+let nextRepositoryRefresh = 0;
+let repositorySource = "snapshot";
+let repositorySyncing = false;
+let repositorySyncFailed = false;
 const files = {
   home: {
     name: "README.md",
@@ -254,6 +266,182 @@ const footer = () =>
 const pageHeader = (comment, title, description) =>
   `<header class="page-header"><p class="code-comment"><span>//</span> ${comment}</p><h1>${title}<span class="accent">.</span></h1><p class="page-description">${description}</p></header>`;
 
+function isRepositoryName(name) {
+  return (
+    typeof name === "string" &&
+    /^[a-zA-Z0-9_.-]+$/.test(name) &&
+    name !== "." &&
+    name !== ".."
+  );
+}
+
+function normalizeRepositories(items) {
+  if (!Array.isArray(items)) throw new Error("Invalid GitHub repository list");
+
+  const publicRepos = new Map();
+  for (const item of items) {
+    if (
+      item?.private !== false ||
+      item.owner?.login?.toLowerCase() !== "ripyanr"
+    )
+      continue;
+    if (
+      !isRepositoryName(item.name) ||
+      !Number.isFinite(Date.parse(item.updated_at))
+    ) {
+      throw new Error("Invalid GitHub repository metadata");
+    }
+    const details = repositoryMetadata.get(item.name.toLowerCase());
+    const description =
+      typeof item.description === "string" ? item.description.trim() : "";
+    publicRepos.set(item.name.toLowerCase(), {
+      ...details,
+      name: item.name,
+      title: details?.title || item.name,
+      description:
+        description || details?.description || "Public repository on GitHub.",
+      language: typeof item.language === "string" ? item.language : null,
+      year: new Date(item.updated_at).getUTCFullYear(),
+      updatedAt: item.updated_at,
+      kind: details?.kind || "Repository",
+      fork: item.fork === true,
+      stars:
+        Number.isInteger(item.stargazers_count) && item.stargazers_count >= 0
+          ? item.stargazers_count
+          : 0,
+    });
+  }
+
+  return [...publicRepos.values()].sort(
+    (a, b) =>
+      Date.parse(b.updatedAt) - Date.parse(a.updatedAt) ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+async function fetchRepositories() {
+  const items = [];
+  let page = 1;
+  let hasNextPage;
+  do {
+    const response = await fetch(
+      `https://api.github.com/users/ripyanr/repos?type=owner&sort=full_name&direction=asc&per_page=100&page=${page}`,
+      {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (!response.ok) {
+      const reset = Number(response.headers.get("x-ratelimit-reset")) * 1000;
+      if (response.status === 403 || response.status === 429) {
+        nextRepositoryRefresh = Math.max(nextRepositoryRefresh, reset || 0);
+      }
+      throw new Error(`GitHub returned ${response.status}`);
+    }
+    const results = await response.json();
+    if (!Array.isArray(results)) throw new Error("Invalid GitHub response");
+    items.push(...results);
+    hasNextPage =
+      response.headers.get("link")?.includes('rel="next"') ||
+      results.length === 100;
+    page += 1;
+  } while (hasNextPage);
+
+  return items;
+}
+
+function restoreRepositoryCache() {
+  try {
+    const cache = JSON.parse(localStorage.getItem(repositoryCacheKey));
+    if (
+      !cache ||
+      !Number.isFinite(cache.syncedAt) ||
+      cache.syncedAt > Date.now()
+    )
+      return;
+    repositories = normalizeRepositories(cache.items);
+    lastRepositorySync = cache.syncedAt;
+    nextRepositoryRefresh = lastRepositorySync + refreshInterval;
+    repositorySource = "cache";
+  } catch {
+    // The bundled snapshot remains available when storage is disabled or invalid.
+  }
+}
+
+function saveRepositoryCache(items) {
+  try {
+    const publicItems = items
+      .filter(
+        (item) =>
+          item.private === false &&
+          item.owner?.login?.toLowerCase() === "ripyanr",
+      )
+      .map(
+        ({
+          name,
+          owner,
+          private: isPrivate,
+          description,
+          language,
+          updated_at,
+          fork,
+          stargazers_count,
+        }) => ({
+          name,
+          owner: { login: owner.login },
+          private: isPrivate,
+          description,
+          language,
+          updated_at,
+          fork,
+          stargazers_count,
+        }),
+      );
+    localStorage.setItem(
+      repositoryCacheKey,
+      JSON.stringify({ syncedAt: lastRepositorySync, items: publicItems }),
+    );
+  } catch {
+    // Live data remains usable without storage.
+  }
+}
+
+function repositorySyncLabel() {
+  if (repositorySyncing) return "Syncing with GitHub…";
+  if (repositorySyncFailed)
+    return repositorySource === "snapshot"
+      ? "GitHub unavailable · saved snapshot"
+      : "GitHub unavailable · last synced data";
+  if (repositorySource === "snapshot") return "Saved GitHub snapshot";
+  const time = new Date(lastRepositorySync).toLocaleString("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  return `GitHub · synced ${time}`;
+}
+
+async function refreshRepositories() {
+  if (repositorySyncing || Date.now() < nextRepositoryRefresh) return;
+  repositorySyncing = true;
+  nextRepositoryRefresh = Date.now() + refreshInterval;
+  updateRepositoryViews(false);
+  let changed = false;
+  try {
+    const items = await fetchRepositories();
+    repositories = normalizeRepositories(items);
+    lastRepositorySync = Date.now();
+    repositorySource = "live";
+    repositorySyncFailed = false;
+    saveRepositoryCache(items);
+    changed = true;
+  } catch {
+    repositorySyncFailed = true;
+  } finally {
+    repositorySyncing = false;
+    updateRepositoryViews(changed);
+  }
+}
+
 function repoStyle(repo) {
   if (repo.language === "TypeScript") return ["ts", "TS", "ts-dot"];
   if (repo.language === "PHP") return ["php", "php", "php-dot"];
@@ -264,21 +452,55 @@ function repoStyle(repo) {
 function projectCard(repo) {
   const [style, mark, dot] = repoStyle(repo);
   return `<article class="project-card">
-    <div class="project-card-top"><span class="project-icon ${style}">${mark}</span><span class="project-year">${repo.fork ? "Fork · " : ""}${repo.year}</span>${external(repoUrl(repo), "", "project-out")} </div>
+    <div class="project-card-top"><span class="project-icon ${style}">${mark}</span><span class="project-year">${repo.fork ? "Fork · " : ""}${repo.year}</span><a class="project-out" href="${repoUrl(repo)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(repo.title)} on GitHub">${icon("external")}</a></div>
     <h3><a href="#${routeFor(repo)}">${escapeHtml(repo.title)}</a></h3><p>${escapeHtml(repo.description)}</p>
-    <div class="project-meta"><span>${repo.language ? `<i class="language-dot ${dot}"></i> ${repo.language}` : repo.kind}</span><span>${repo.stars ? `${icon("star")} ${repo.stars}` : repo.fork ? "Fork" : repo.kind}</span></div>
+    <div class="project-meta"><span>${repo.language ? `<i class="language-dot ${dot}"></i> ${escapeHtml(repo.language)}` : repo.kind}</span><span>${repo.stars ? `${icon("star")} ${repo.stars}` : repo.fork ? "Fork" : repo.kind}</span></div>
   </article>`;
 }
+
+function renderFeaturedProjects() {
+  const featured = featuredNames
+    .map((name) =>
+      repositories.find(
+        (repo) => repo.name.toLowerCase() === name.toLowerCase(),
+      ),
+    )
+    .filter(Boolean);
+  const remaining = repositories.filter((repo) => !featured.includes(repo));
+  const selected = [
+    ...featured,
+    ...remaining.filter((repo) => !repo.fork),
+    ...remaining.filter((repo) => repo.fork),
+  ].slice(0, 3);
+  document.querySelector("#featured-projects").innerHTML = selected.length
+    ? selected.map(projectCard).join("")
+    : '<p class="empty-state">No public repositories available.</p>';
+}
+
+function updateRepositoryChrome() {
+  document.querySelector("#repository-count").textContent = repositories.length;
+  document.querySelector("#status-repo-count").textContent =
+    `${repositories.length} public repositories`;
+  document.querySelector("#repo-tree").innerHTML = repositories
+    .map((repo) => {
+      const [style, mark] = repoStyle(repo);
+      return `<a href="#${routeFor(repo)}" class="tree-link repo-tree-link" data-route="${routeFor(repo)}" title="${escapeHtml(repo.name)}"><span class="repo-file ${style}">${mark}</span><span class="repo-name">${escapeHtml(repo.name)}</span></a>`;
+    })
+    .join("");
+  updateActiveLinks(currentRoute);
+}
+
+let updateProjectListing = null;
 function renderProjects() {
   view.innerHTML = `${pageHeader("github.com/ripyanr", "Projects", "Explore the public repositories in my GitHub workspace, from single sign-on SDKs and desktop applications to open-source forks.")}
     <div class="listing-tools"><div class="filter-group" aria-label="Filter repositories">
-      <button class="filter-button selected" data-filter="all" aria-pressed="true">All · 17</button><button class="filter-button" data-filter="source" aria-pressed="false">Source · 6</button><button class="filter-button" data-filter="fork" aria-pressed="false">Forks · 11</button>
+      <button class="filter-button selected" data-filter="all" aria-pressed="true">All</button><button class="filter-button" data-filter="source" aria-pressed="false">Source</button><button class="filter-button" data-filter="fork" aria-pressed="false">Forks</button>
     </div><label class="repo-search">${icon("search")}<input id="repo-search" type="search" placeholder="Find repository..." aria-label="Find repository"></label></div>
     <p class="listing-count" id="listing-count" aria-live="polite"></p><div class="project-grid repository-grid" id="repository-grid"></div>${footer()}`;
   let filter = "all";
   const input = document.querySelector("#repo-search");
   const grid = document.querySelector("#repository-grid");
-  function update() {
+  function update(renderCards = true) {
     const query = input.value.trim().toLowerCase();
     const matching = repositories.filter(
       (repo) =>
@@ -287,19 +509,22 @@ function renderProjects() {
           .toLowerCase()
           .includes(query),
     );
+    const forks = repositories.filter((repo) => repo.fork).length;
+    const counts = {
+      all: ["All", repositories.length],
+      source: ["Source", repositories.length - forks],
+      fork: ["Forks", forks],
+    };
+    for (const button of view.querySelectorAll("[data-filter]")) {
+      const [label, count] = counts[button.dataset.filter];
+      button.textContent = `${label} · ${count}`;
+    }
     document.querySelector("#listing-count").textContent =
-      `${matching.length} of ${repositories.length} repositories · GitHub snapshot`;
+      `${matching.length} of ${repositories.length} repositories · ${repositorySyncLabel()}`;
+    if (!renderCards) return;
     grid.innerHTML = matching.length
       ? matching.map(projectCard).join("")
-      : '<p class="empty-state">No repositories match your search.</p>';
-    for (const card of grid.querySelectorAll(".project-card")) {
-      card
-        .querySelector(".project-out")
-        .setAttribute(
-          "aria-label",
-          `Open ${card.querySelector("h3").textContent} on GitHub`,
-        );
-    }
+      : `<p class="empty-state">${repositories.length ? "No repositories match your search." : "No public repositories available."}</p>`;
   }
   view.querySelectorAll("[data-filter]").forEach((button) =>
     button.addEventListener("click", () => {
@@ -312,12 +537,13 @@ function renderProjects() {
     }),
   );
   input.addEventListener("input", update);
+  updateProjectListing = update;
   update();
 }
 function renderAbout() {
   view.innerHTML = `${pageHeader("about.json", "About me", "I’m Yanwar Sarip, a software developer based in Indonesia. My public work covers web integrations, authentication SDKs, and desktop applications.")}
     <div class="about-grid"><article class="detail-card"><h2>My work</h2><p>I work with PHP, Laravel, and TypeScript. My recent public repositories focus on identity integration through RAccount, with SDKs for Laravel and JavaScript environments.</p><p>My GitHub history also includes Pascal desktop applications and open-source libraries. I enjoy exploring tools that bring software systems together.</p><a class="text-link" href="#projects">Explore my repositories ${icon("arrow")}</a></article>
-    <article class="detail-card"><div class="profile-identity"><img src="assets/avatar.png" alt="Yanwar Sarip's GitHub avatar"><div><h2>Yanwar Sarip</h2><span>@ripyanr</span></div></div><div class="info-row"><span>Location</span><span>Indonesia</span></div><div class="info-row"><span>Company</span><span>En-Collaborate</span></div><div class="info-row"><span>GitHub since</span><span>2014</span></div><div class="info-row"><span>Public repositories</span><span>17</span></div><div class="info-row"><span>Profile</span><a href="${github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></article></div>
+    <article class="detail-card"><div class="profile-identity"><img src="assets/avatar.png" alt="Yanwar Sarip's GitHub avatar"><div><h2>Yanwar Sarip</h2><span>@ripyanr</span></div></div><div class="info-row"><span>Location</span><span>Indonesia</span></div><div class="info-row"><span>Company</span><span>En-Collaborate</span></div><div class="info-row"><span>GitHub since</span><span>2014</span></div><div class="info-row"><span>Public repositories</span><span id="about-repo-count">${repositories.length}</span></div><div class="info-row"><span>Profile</span><a href="${github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></article></div>
     <section class="detail-card"><h2>What I’m exploring</h2><p>Application architecture, authentication flows, API integrations, and developer tooling. My public repository history spans TypeScript and PHP interfaces alongside earlier Pascal work.</p><div class="page-actions"><a class="button primary" href="#skills">View my toolkit ${icon("arrow")}</a><a class="button secondary" href="#contact">Connect ${icon("external")}</a></div></section>${footer()}`;
 }
 function renderSkills() {
@@ -364,7 +590,7 @@ function renderProject(repo) {
     ? `<h2>Highlights</h2><ul>${repo.features.map((feature) => `<li>${escapeHtml(feature)}</li>`).join("")}</ul>`
     : `<h2>Repository overview</h2><p>${escapeHtml(repo.description)}</p><p>See the repository on GitHub for its documentation and source code.${repo.fork ? " This repository is a fork of an upstream open-source project." : ""}</p>`;
   view.innerHTML = `<a class="back-link" href="#projects">${icon("arrow")} All repositories</a><header class="page-header"><div class="project-detail-intro"><span class="project-icon ${style}">${mark}</span><p class="code-comment"><span>//</span> repositories/${escapeHtml(repo.name)}</p></div><h1>${escapeHtml(repo.title)}<span class="accent">.</span></h1><p class="page-description">${escapeHtml(repo.description)}</p><div class="page-actions">${external(repoUrl(repo), `${icon("github")} View source`, "button primary")}${repo.upstream ? external(repo.upstream, "Original upstream") : ""}</div></header>
-    <div class="project-detail-grid"><article class="detail-card">${featureMarkup}${repo.install ? `<h2 style="margin-top:24px">Installation</h2><pre><code>${escapeHtml(repo.install)}</code></pre>` : ""}</article><aside class="detail-card"><h2>Repository details</h2><div class="info-row"><span>Language</span><span>${repo.language || "—"}</span></div><div class="info-row"><span>Category</span><span>${repo.kind}</span></div><div class="info-row"><span>Last updated</span><span>${repo.year}</span></div><div class="info-row"><span>Type</span><span>${repo.fork ? "Fork" : "Public source"}</span></div>${repo.tools ? `<div class="toolkit">${repo.tools.map((tool) => `<span>${tool}</span>`).join("")}</div>` : ""}</aside></div>${footer()}`;
+    <div class="project-detail-grid"><article class="detail-card">${featureMarkup}${repo.install ? `<h2 style="margin-top:24px">Installation</h2><pre><code>${escapeHtml(repo.install)}</code></pre>` : ""}</article><aside class="detail-card"><h2>Repository details</h2><div class="info-row"><span>Language</span><span>${escapeHtml(repo.language || "—")}</span></div><div class="info-row"><span>Category</span><span>${repo.kind}</span></div><div class="info-row"><span>Last updated</span><span>${repo.updatedAt ? new Date(repo.updatedAt).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" }) : repo.year}</span></div><div class="info-row"><span>Stars</span><span>${repo.stars || 0}</span></div><div class="info-row"><span>Type</span><span>${repo.fork ? "Fork" : "Public source"}</span></div>${repo.tools ? `<div class="toolkit">${repo.tools.map((tool) => `<span>${tool}</span>`).join("")}</div>` : ""}</aside></div>${footer()}`;
 }
 let currentRoute = "";
 function parseRoute() {
@@ -375,23 +601,32 @@ function parseRoute() {
     return "home";
   }
   if (Object.hasOwn(files, hash)) return hash;
-  if (repositories.some((repo) => routeFor(repo) === hash)) return hash;
+  if (hash.startsWith("project/") && isRepositoryName(hash.slice(8))) {
+    const repo = repositories.find(
+      (repo) => routeFor(repo).toLowerCase() === hash.toLowerCase(),
+    );
+    return repo ? routeFor(repo) : hash;
+  }
   return "home";
+}
+function renderMissingProject() {
+  const loading =
+    repositorySyncing || (!lastRepositorySync && !repositorySyncFailed);
+  const description = loading
+    ? "Checking the latest public repositories on GitHub."
+    : "This repository is unavailable in the current public GitHub list.";
+  view.innerHTML = `<a class="back-link" href="#projects">${icon("arrow")} All repositories</a>${pageHeader("GitHub repository", loading ? "Loading repository" : "Repository unavailable", description)}${footer()}`;
 }
 function renderTabs(route, repo) {
   const openFiles = ["home", "projects", "about"];
   if (!openFiles.includes(route)) openFiles.push(route);
   const markup = openFiles
     .map((key) => {
+      const [style, mark] = repo ? repoStyle(repo) : ["generic", icon("box")];
       const file = files[key] || {
-        name: repo.name,
-        icon: repoStyle(repo)[0],
-        label:
-          repo.language === "PHP"
-            ? "php"
-            : repo.language === "TypeScript"
-              ? "TS"
-              : "P",
+        name: key.slice(8),
+        icon: style,
+        label: mark,
       };
       const active = key === route;
       return `<a class="tab${active ? " active" : ""}" href="#${key}" data-route="${key}" ${active ? 'aria-current="page"' : ""}><span class="file-icon ${file.icon}">${file.label}</span>${escapeHtml(file.name)}${active ? '<span class="tab-dot"></span>' : ""}</a>`;
@@ -405,28 +640,7 @@ function renderTabs(route, repo) {
   )
     tabs.scrollLeft = activeTab.offsetLeft;
 }
-function renderRoute() {
-  if (window.location.hash === "#content") return;
-  const route = parseRoute();
-  if (route === currentRoute) return;
-  currentRoute = route;
-  const repo = repositories.find((item) => routeFor(item) === route);
-  const file = files[route] || {
-    name: repo.name,
-    type: repo.language || "Repository",
-  };
-  if (route === "home") {
-    view.innerHTML = homeMarkup;
-    document.querySelector("#home-year").textContent = new Date().getFullYear();
-  } else if (route === "projects") renderProjects();
-  else if (route === "about") renderAbout();
-  else if (route === "skills") renderSkills();
-  else if (route === "contact") renderContact();
-  else if (repo) renderProject(repo);
-  renderTabs(route, repo);
-  document.querySelector("#breadcrumb").innerHTML =
-    `<span>workspace</span>${icon("chevron")}${repo ? `<span>repositories</span>${icon("chevron")}` : ""}<span class="breadcrumb-current">${escapeHtml(file.name)}</span>`;
-  document.querySelector("#status-language").textContent = file.type;
+function updateActiveLinks(route) {
   document.querySelectorAll(".tree-link, .activity a").forEach((link) => {
     const active =
       link.dataset.route === route ||
@@ -437,13 +651,42 @@ function renderRoute() {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+}
+function renderRoute(refresh = false) {
+  if (window.location.hash === "#content" && !refresh) return;
+  const route =
+    window.location.hash === "#content" ? currentRoute : parseRoute();
+  if (route === currentRoute && !refresh) return;
+  currentRoute = route;
+  const repo = repositories.find((item) => routeFor(item) === route);
+  const file = files[route] || {
+    name: route.slice(8),
+    type: repo?.language || "Repository",
+  };
+  if (route === "home") {
+    view.innerHTML = homeMarkup;
+    document.querySelector("#home-year").textContent = new Date().getFullYear();
+    renderFeaturedProjects();
+  } else if (route === "projects") renderProjects();
+  else if (route === "about") renderAbout();
+  else if (route === "skills") renderSkills();
+  else if (route === "contact") renderContact();
+  else if (repo) renderProject(repo);
+  else renderMissingProject();
+  renderTabs(route, repo);
+  document.querySelector("#breadcrumb").innerHTML =
+    `<span>workspace</span>${icon("chevron")}${route.startsWith("project/") ? `<span>repositories</span>${icon("chevron")}` : ""}<span class="breadcrumb-current">${escapeHtml(file.name)}</span>`;
+  document.querySelector("#status-language").textContent = file.type;
+  updateActiveLinks(route);
   document.title =
     route === "home"
       ? "Yanwar Sarip — Developer Portfolio"
-      : `${repo ? repo.title : files[route].detail} — Yanwar Sarip`;
-  editor.scrollTop = 0;
-  if (window.matchMedia("(max-width: 640px)").matches) window.scrollTo(0, 0);
-  closeMobileExplorer();
+      : `${repo?.title || files[route]?.detail || file.name} — Yanwar Sarip`;
+  if (!refresh) {
+    editor.scrollTop = 0;
+    if (window.matchMedia("(max-width: 640px)").matches) window.scrollTo(0, 0);
+    closeMobileExplorer();
+  }
 }
 function navigate(route) {
   if (currentRoute === route) {
@@ -537,18 +780,12 @@ themeButton.addEventListener("click", toggleTheme);
 const searchDialog = document.querySelector("#search-dialog");
 const searchInput = document.querySelector("#search-input");
 const resultsContainer = document.querySelector("#search-results");
-const searchableItems = [
+const searchableFiles = [
   ...Object.entries(files).map(([route, file]) => ({
     route,
     name: file.name,
     detail: file.detail,
     mark: `<span class="file-icon ${file.icon}">${file.label}</span>`,
-  })),
-  ...repositories.map((repo) => ({
-    route: routeFor(repo),
-    name: repo.name,
-    detail: repo.title,
-    mark: icon("box"),
   })),
 ];
 let searchResults = [];
@@ -556,6 +793,15 @@ let selectedResult = 0;
 let searchTrigger = null;
 function updateSearch() {
   const search = searchInput.value.toLowerCase().trim();
+  const searchableItems = [
+    ...searchableFiles,
+    ...repositories.map((repo) => ({
+      route: routeFor(repo),
+      name: repo.name,
+      detail: repo.title,
+      mark: icon("box"),
+    })),
+  ];
   searchResults = searchableItems.filter((item) =>
     `${item.name} ${item.detail}`.toLowerCase().includes(search),
   );
@@ -723,6 +969,43 @@ commandInput.addEventListener("keydown", (event) => {
     commandInput.value = commandHistory[++historyIndex] || "";
   }
 });
-window.addEventListener("hashchange", renderRoute);
+function updateRepositoryViews(dataChanged) {
+  if (dataChanged) {
+    updateRepositoryChrome();
+    if (searchDialog.open) updateSearch();
+    if (currentRoute === "home") renderFeaturedProjects();
+    if (currentRoute === "about")
+      document.querySelector("#about-repo-count").textContent =
+        repositories.length;
+  }
+  if (currentRoute === "projects") updateProjectListing?.(dataChanged);
+  if (
+    currentRoute.startsWith("project/") &&
+    (dataChanged ||
+      !repositories.some((repo) => routeFor(repo) === currentRoute))
+  ) {
+    renderRoute(true);
+  }
+  document.querySelector("#status-repo-count").parentElement.title =
+    repositorySyncLabel();
+}
+
+restoreRepositoryCache();
+updateRepositoryChrome();
+window.addEventListener("hashchange", () => renderRoute());
 renderRoute();
 syncExplorer();
+updateRepositoryViews(false);
+// A newly shared repository link may be newer than the local cache.
+if (
+  currentRoute.startsWith("project/") &&
+  !repositories.some((repo) => routeFor(repo) === currentRoute)
+)
+  nextRepositoryRefresh = 0;
+refreshRepositories();
+setInterval(() => {
+  if (!document.hidden) refreshRepositories();
+}, refreshInterval);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshRepositories();
+});

@@ -473,12 +473,22 @@ svg {
   height: 32px;
   font-size: 11px;
 }
+.repo-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .repo-file {
   font-size: 10px;
   width: 20px;
   flex: none;
   text-align: center;
   font-weight: 500;
+}
+.repo-file svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
 }
 .repo-file.ts {
   color: var(--blue);
