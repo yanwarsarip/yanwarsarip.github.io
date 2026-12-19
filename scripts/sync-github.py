@@ -24,10 +24,11 @@ CONTRIBUTION_LEVELS = {
     "FOURTH_QUARTILE": 4,
 }
 CALENDAR_QUERY = """
-query PortfolioContributionCalendar {
+query PortfolioContributionCalendar($from: DateTime, $to: DateTime) {
   viewer {
     login
-    contributionsCollection {
+    contributionsCollection(from: $from, to: $to) {
+      endedAt
       contributionCalendar {
         totalContributions
         weeks {
@@ -90,11 +91,11 @@ def format_calendar(days, *, includes_private=False, expected_total=None):
     }
 
 
-def authenticated_calendar(token):
+def request_contribution_collection(token, variables=None):
     # Ask only for the owner's anonymized calendar, never repository or event details.
     request = Request(
         GRAPHQL_API,
-        data=json.dumps({"query": CALENDAR_QUERY}).encode("utf-8"),
+        data=json.dumps({"query": CALENDAR_QUERY, "variables": variables or {}}).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
@@ -115,9 +116,11 @@ def authenticated_calendar(token):
     viewer = result["data"]["viewer"]
     if viewer.get("login", "").lower() != USERNAME:
         raise ValueError(f"Contribution token must belong to {USERNAME}")
+    return viewer["contributionsCollection"]
 
-    calendar = viewer["contributionsCollection"]["contributionCalendar"]
-    days = [
+
+def contribution_days(calendar):
+    return [
         (
             date.fromisoformat(day["date"]),
             day["contributionCount"],
@@ -126,6 +129,23 @@ def authenticated_calendar(token):
         for week in calendar["weeks"]
         for day in week["contributionDays"]
     ]
+
+
+def authenticated_calendar(token):
+    collection = request_contribution_collection(token)
+    calendar = collection["contributionCalendar"]
+    days = contribution_days(calendar)
+    if sum(count for _, count, _ in days) != calendar["totalContributions"]:
+        # The default collection can include dates outside the visible calendar.
+        # Request the exact visible period before validating the aggregate.
+        end = datetime.fromisoformat(collection["endedAt"].replace("Z", "+00:00"))
+        start = end - timedelta(days=len(days)) + timedelta(seconds=1)
+        collection = request_contribution_collection(token, {
+            "from": start.isoformat(),
+            "to": end.isoformat(),
+        })
+        calendar = collection["contributionCalendar"]
+        days = contribution_days(calendar)
     return format_calendar(
         days,
         includes_private=True,
