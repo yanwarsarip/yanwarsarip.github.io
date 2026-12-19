@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 USERNAME = "ripyanr"
 API = f"https://api.github.com/users/{USERNAME}"
 GRAPHQL_API = "https://api.github.com/graphql"
+PUBLIC_API_TOKEN_ENV = "PORTFOLIO_PUBLIC_API_TOKEN"
 CALENDAR_TOKEN_ENV = "PORTFOLIO_CONTRIBUTIONS_TOKEN"
 CALENDAR_SNAPSHOT_ENV = "PORTFOLIO_CALENDAR_SNAPSHOT"
 CONTRIBUTION_LEVELS = {
@@ -48,11 +49,16 @@ PROFILE_FIELDS = (
 
 
 def public_request(url):
-    request = Request(url, headers={
+    headers = {
         "User-Agent": "YanwarPortfolioGitHubSync/1.0",
         "Accept": "application/vnd.github+json" if url.startswith(API) else "text/html",
         "Accept-Language": "en-US,en;q=0.9",
-    })
+    }
+    if url == API or url.startswith(f"{API}/"):
+        token = os.environ.get(PUBLIC_API_TOKEN_ENV, "").strip()
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+    request = Request(url, headers=headers)
     with urlopen(request, timeout=30) as response:
         return response.read().decode("utf-8"), response.headers
 
