@@ -228,6 +228,13 @@ const files = {
     type: "TypeScript",
     detail: "Public repositories",
   },
+  activity: {
+    name: "activity.log",
+    icon: "sh",
+    label: "↳",
+    type: "GitHub activity",
+    detail: "GitHub statistics & contributions",
+  },
   skills: {
     name: "skills.css",
     icon: "css",
@@ -262,7 +269,7 @@ const repoUrl = (repo) => `${github}/${repo.name}`;
 const external = (url, label, className = "button secondary") =>
   `<a class="${className}" href="${url}" target="_blank" rel="noopener noreferrer">${label} ${icon("external")}</a>`;
 const footer = () =>
-  `<footer class="content-footer"><span>© ${new Date().getFullYear()} Yanwar Sarip</span><a href="#contact">Let’s connect ${icon("external")}</a></footer>`;
+  `<footer class="content-footer"><span>© ${new Date().getFullYear()} <span data-profile-name>${escapeHtml(profileState.data.name)}</span></span><a href="#contact">Let’s connect ${icon("external")}</a></footer>`;
 const pageHeader = (comment, title, description) =>
   `<header class="page-header"><p class="code-comment"><span>//</span> ${comment}</p><h1>${title}<span class="accent">.</span></h1><p class="page-description">${description}</p></header>`;
 
@@ -541,10 +548,17 @@ function renderProjects() {
   update();
 }
 function renderAbout() {
-  view.innerHTML = `${pageHeader("about.json", "About me", "I’m Yanwar Sarip, a software developer based in Indonesia. My public work covers web integrations, authentication SDKs, and desktop applications.")}
+  const profile = profileState.data;
+  const location = profile.location ? ` based in ${profile.location}` : "";
+  const description =
+    profile.bio ||
+    `I’m ${profile.name}, a software developer${location}. My public work covers web integrations, authentication SDKs, and desktop applications.`;
+  const infoRow = (label, value) =>
+    `<div class="info-row"><span>${label}</span><span>${escapeHtml(value === "" || value == null ? "—" : value)}</span></div>`;
+  view.innerHTML = `${pageHeader("about.json", "About me", escapeHtml(description))}
     <div class="about-grid"><article class="detail-card"><h2>My work</h2><p>I work with PHP, Laravel, and TypeScript. My recent public repositories focus on identity integration through RAccount, with SDKs for Laravel and JavaScript environments.</p><p>My GitHub history also includes Pascal desktop applications and open-source libraries. I enjoy exploring tools that bring software systems together.</p><a class="text-link" href="#projects">Explore my repositories ${icon("arrow")}</a></article>
-    <article class="detail-card"><div class="profile-identity"><img src="assets/avatar.png" alt="Yanwar Sarip's GitHub avatar"><div><h2>Yanwar Sarip</h2><span>@ripyanr</span></div></div><div class="info-row"><span>Location</span><span>Indonesia</span></div><div class="info-row"><span>Company</span><span>En-Collaborate</span></div><div class="info-row"><span>GitHub since</span><span>2014</span></div><div class="info-row"><span>Public repositories</span><span id="about-repo-count">${repositories.length}</span></div><div class="info-row"><span>Profile</span><a href="${github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></article></div>
-    <section class="detail-card"><h2>What I’m exploring</h2><p>Application architecture, authentication flows, API integrations, and developer tooling. My public repository history spans TypeScript and PHP interfaces alongside earlier Pascal work.</p><div class="page-actions"><a class="button primary" href="#skills">View my toolkit ${icon("arrow")}</a><a class="button secondary" href="#contact">Connect ${icon("external")}</a></div></section>${footer()}`;
+    <article class="detail-card"><div class="profile-identity"><img src="assets/avatar.png" data-profile-avatar alt="${escapeHtml(profile.name)}'s GitHub avatar"><div><h2 data-profile-name>${escapeHtml(profile.name)}</h2><span>@${profile.login}</span></div></div>${infoRow("Location", profile.location)}${infoRow("Company", profile.company)}${infoRow("GitHub since", profile.created_at ? new Date(profile.created_at).getUTCFullYear() : "")}<div class="info-row"><span>Public repositories</span><span id="about-repo-count">${repositories.length}</span></div>${infoRow("Followers", profile.followers ?? "—")}${infoRow("Following", profile.following ?? "—")}${profile.blog ? `<div class="info-row"><span>Website</span><a href="${escapeHtml(profile.blog)}" target="_blank" rel="noopener noreferrer">${escapeHtml(new URL(profile.blog).hostname)} ↗</a></div>` : ""}<div class="info-row"><span>Profile</span><a href="${github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div><p class="profile-sync-note" id="profile-sync-status" aria-live="polite">${accountStatus(profileState)}</p></article></div>
+    <section class="detail-card"><h2>What I’m exploring</h2><p>Application architecture, authentication flows, API integrations, and developer tooling. My public repository history spans TypeScript and PHP interfaces alongside earlier Pascal work.</p><div class="page-actions"><a class="button primary" href="#skills">View my toolkit ${icon("arrow")}</a><a class="button secondary" href="#activity">GitHub activity ${icon("arrow")}</a><a class="button secondary" href="#contact">Connect ${icon("external")}</a></div></section>${footer()}`;
 }
 function renderSkills() {
   const skills = [
@@ -580,9 +594,17 @@ function renderSkills() {
   view.innerHTML = `${pageHeader("skills.css", "Technical toolkit", "Technologies and development areas represented in my public GitHub repositories.")}<div class="skill-grid">${skills.map((skill) => `<article class="detail-card skill-card"><div class="skill-title"><span class="project-icon ${skill.icon}">${skill.mark}</span><h2>${skill.title}</h2></div><p>${skill.body}</p><div class="toolkit">${skill.tags.map((tag) => `<span>${tag}</span>`).join("")}</div></article>`).join("")}</div><a class="button primary" href="#projects">See the projects ${icon("arrow")}</a>${footer()}`;
 }
 function renderContact() {
+  const profile = profileState.data;
+  const affiliation = [
+    profile.company ? `I’m affiliated with ${profile.company}.` : "",
+    profile.location ? `Based in ${profile.location}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const twitter = profile.twitter_username;
   view.innerHTML = `${pageHeader("contact.sh", "Let’s connect", "Interested in my work, a potential collaboration, or building something together? You can find me through my public profiles.")}
-    <div class="contact-links"><a class="contact-card" href="${github}" target="_blank" rel="noopener noreferrer">${icon("github")}<div><strong>GitHub</strong><span>github.com/ripyanr</span></div>${icon("external")}</a><a class="contact-card" href="https://x.com/ripyanr_x" target="_blank" rel="noopener noreferrer">${icon("x")}<div><strong>X / Twitter</strong><span>@ripyanr_x</span></div>${icon("external")}</a></div>
-    <article class="detail-card"><h2>Based in Indonesia</h2><p>I’m affiliated with En-Collaborate. Find my public repositories on GitHub and get to know the projects I’m working on.</p><div class="page-actions"><a class="button primary" href="${github}" target="_blank" rel="noopener noreferrer">${icon("github")} Visit GitHub ${icon("external")}</a><a class="button secondary" href="#projects">Browse my work ${icon("arrow")}</a></div></article>${footer()}`;
+    <div class="contact-links"><a class="contact-card" href="${github}" target="_blank" rel="noopener noreferrer">${icon("github")}<div><strong>GitHub</strong><span>github.com/${profile.login}</span></div>${icon("external")}</a>${twitter ? `<a class="contact-card" href="https://x.com/${twitter}" target="_blank" rel="noopener noreferrer">${icon("x")}<div><strong>X / Twitter</strong><span>@${twitter}</span></div>${icon("external")}</a>` : ""}</div>
+    <article class="detail-card"><h2>${profile.location ? `Based in ${escapeHtml(profile.location)}` : "Find me on GitHub"}</h2><p>${escapeHtml(affiliation)} Find my public repositories on GitHub and get to know the projects I’m working on.</p><div class="page-actions"><a class="button primary" href="${github}" target="_blank" rel="noopener noreferrer">${icon("github")} Visit GitHub ${icon("external")}</a><a class="button secondary" href="#projects">Browse my work ${icon("arrow")}</a></div></article>${footer()}`;
 }
 function renderProject(repo) {
   const [style, mark] = repoStyle(repo);
@@ -618,7 +640,7 @@ function renderMissingProject() {
   view.innerHTML = `<a class="back-link" href="#projects">${icon("arrow")} All repositories</a>${pageHeader("GitHub repository", loading ? "Loading repository" : "Repository unavailable", description)}${footer()}`;
 }
 function renderTabs(route, repo) {
-  const openFiles = ["home", "projects", "about"];
+  const openFiles = ["home", "projects", "about", "activity"];
   if (!openFiles.includes(route)) openFiles.push(route);
   const markup = openFiles
     .map((key) => {
@@ -667,8 +689,11 @@ function renderRoute(refresh = false) {
     view.innerHTML = homeMarkup;
     document.querySelector("#home-year").textContent = new Date().getFullYear();
     renderFeaturedProjects();
+    updateHomeProfile();
+    renderGithubStats();
   } else if (route === "projects") renderProjects();
   else if (route === "about") renderAbout();
+  else if (route === "activity") renderGithubActivity();
   else if (route === "skills") renderSkills();
   else if (route === "contact") renderContact();
   else if (repo) renderProject(repo);
@@ -678,15 +703,21 @@ function renderRoute(refresh = false) {
     `<span>workspace</span>${icon("chevron")}${route.startsWith("project/") ? `<span>repositories</span>${icon("chevron")}` : ""}<span class="breadcrumb-current">${escapeHtml(file.name)}</span>`;
   document.querySelector("#status-language").textContent = file.type;
   updateActiveLinks(route);
-  document.title =
-    route === "home"
-      ? "Yanwar Sarip — Developer Portfolio"
-      : `${repo?.title || files[route]?.detail || file.name} — Yanwar Sarip`;
+  bindProfile();
+  updatePageTitle();
   if (!refresh) {
     editor.scrollTop = 0;
     if (window.matchMedia("(max-width: 640px)").matches) window.scrollTo(0, 0);
     closeMobileExplorer();
   }
+}
+function updatePageTitle() {
+  const repo = repositories.find((item) => routeFor(item) === currentRoute);
+  const name = profileState.data.name;
+  document.title =
+    currentRoute === "home"
+      ? `${name} — Developer Portfolio`
+      : `${repo?.title || files[currentRoute]?.detail || currentRoute.slice(8)} — ${name}`;
 }
 function navigate(route) {
   if (currentRoute === route) {
@@ -901,15 +932,22 @@ function runCommand(raw) {
   switch (command.toLowerCase()) {
     case "help":
       printTerminal(
-        "help     Show available commands\nwhoami   Display profile\nprojects Open public repositories\nabout    Open about.json\nskills   Open skills.css\ncontact  Open contact.sh\nhome     Open README.md\nls       List workspace files\ntheme    Toggle color theme\nclear    Clear the terminal",
+        "help     Show available commands\nwhoami   Display profile\nprojects Open public repositories\nactivity Open GitHub activity\nabout    Open about.json\nskills   Open skills.css\ncontact  Open contact.sh\nhome     Open README.md\nls       List workspace files\ntheme    Toggle color theme\nclear    Clear the terminal",
       );
       break;
     case "whoami":
       printTerminal(
-        "Yanwar Sarip (@ripyanr) — Software Developer, Indonesia. En-Collaborate.",
+        [
+          `${profileState.data.name} (@${profileState.data.login}) — Software Developer`,
+          profileState.data.location,
+          profileState.data.company,
+        ]
+          .filter(Boolean)
+          .join(" · "),
       );
       break;
     case "projects":
+    case "activity":
     case "about":
     case "skills":
     case "contact":
@@ -922,7 +960,7 @@ function runCommand(raw) {
       break;
     case "ls":
       printTerminal(
-        "README.md  about.json  projects.ts  skills.css  contact.sh  repositories/",
+        "README.md  about.json  projects.ts  activity.log  skills.css  contact.sh  repositories/",
       );
       break;
     case "theme":
@@ -972,6 +1010,7 @@ commandInput.addEventListener("keydown", (event) => {
 function updateRepositoryViews(dataChanged) {
   if (dataChanged) {
     updateRepositoryChrome();
+    renderGithubStats();
     if (searchDialog.open) updateSearch();
     if (currentRoute === "home") renderFeaturedProjects();
     if (currentRoute === "about")
@@ -990,7 +1029,24 @@ function updateRepositoryViews(dataChanged) {
     repositorySyncLabel();
 }
 
+function updateAccountViews() {
+  if (currentRoute === "home") {
+    updateHomeProfile();
+    renderGithubStats();
+  } else if (currentRoute === "about") renderAbout();
+  else if (currentRoute === "activity") renderGithubActivity();
+  else if (currentRoute === "contact") renderContact();
+  bindProfile();
+  updatePageTitle();
+}
+
+function refreshGithubData() {
+  refreshRepositories();
+  refreshAccountData();
+}
+
 restoreRepositoryCache();
+restoreAccountCache();
 updateRepositoryChrome();
 window.addEventListener("hashchange", () => renderRoute());
 renderRoute();
@@ -1002,10 +1058,10 @@ if (
   !repositories.some((repo) => routeFor(repo) === currentRoute)
 )
   nextRepositoryRefresh = 0;
-refreshRepositories();
+refreshGithubData();
 setInterval(() => {
-  if (!document.hidden) refreshRepositories();
+  if (!document.hidden) refreshGithubData();
 }, refreshInterval);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) refreshRepositories();
+  if (!document.hidden) refreshGithubData();
 });

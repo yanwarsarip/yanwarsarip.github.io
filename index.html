@@ -19,6 +19,8 @@
     <link rel="icon" href="assets/avatar.png" />
     <link rel="stylesheet" href="styles.css" />
     <title>Yanwar Sarip — Developer Portfolio</title>
+    <script src="data/github.js" defer></script>
+    <script src="github-account.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -189,6 +191,14 @@
             title="Repositories"
             ><svg><use href="#i-git" /></svg
           ></a>
+          <a
+            class="activity-button"
+            href="#activity"
+            data-route="activity"
+            aria-label="GitHub activity"
+            title="GitHub activity"
+            ><svg><use href="#i-clock" /></svg
+          ></a>
           <button
             class="activity-button"
             id="rail-terminal"
@@ -232,6 +242,9 @@
               <a href="#projects" class="tree-link" data-route="projects"
                 ><span class="file-icon ts">TS</span><span>projects.ts</span
                 ><span class="tree-count" id="repository-count">17</span></a
+              >
+              <a href="#activity" class="tree-link" data-route="activity"
+                ><span class="file-icon sh">↳</span><span>activity.log</span></a
               >
               <a href="#skills" class="tree-link" data-route="skills"
                 ><span class="file-icon css">#</span><span>skills.css</span></a
@@ -280,8 +293,17 @@
           </div>
           <div class="explorer-footer">
             <div class="profile-mini">
-              <img src="assets/avatar.png" alt="" width="38" height="38" />
-              <div><strong>Yanwar Sarip</strong><span>@ripyanr</span></div>
+              <img
+                src="assets/avatar.png"
+                data-profile-avatar
+                alt=""
+                width="38"
+                height="38"
+              />
+              <div>
+                <strong data-profile-name>Yanwar Sarip</strong
+                ><span>@ripyanr</span>
+              </div>
               <a
                 href="https://github.com/ripyanr"
                 target="_blank"
@@ -291,7 +313,8 @@
               ></a>
             </div>
             <div class="mini-location">
-              <svg><use href="#i-pin" /></svg> Indonesia <span>·</span> UTC+7
+              <svg><use href="#i-pin" /></svg
+              ><span data-profile-location>Indonesia</span>
             </div>
           </div>
         </aside>
@@ -319,7 +342,7 @@
               <section class="hero">
                 <div class="hero-copy">
                   <p class="code-comment"><span>//</span> Hello, world!</p>
-                  <h1>
+                  <h1 id="hero-name">
                     Yanwar<br class="hero-break" />
                     Sarip<span class="accent">.</span>
                   </h1>
@@ -327,7 +350,7 @@
                     <span class="prompt-char">&gt;</span> Software
                     Developer<span class="cursor" aria-hidden="true"></span>
                   </p>
-                  <p class="hero-description">
+                  <p class="hero-description" id="hero-description">
                     I build web applications, SDKs, and developer tools with a
                     focus on PHP, Laravel, and TypeScript.
                   </p>
@@ -368,21 +391,26 @@
                       <span class="line-no">03</span
                       ><code
                         >&nbsp; name:
-                        <span class="syntax-string">'Yanwar Sarip'</span>,</code
+                        <span class="syntax-string" id="code-profile-name"
+                          >'Yanwar Sarip'</span
+                        >,</code
                       >
                     </div>
                     <div class="code-line">
                       <span class="line-no">04</span
                       ><code
                         >&nbsp; location:
-                        <span class="syntax-string">'Indonesia'</span>,</code
+                        <span class="syntax-string" id="code-profile-location"
+                          >'Indonesia'</span
+                        >,</code
                       >
                     </div>
                     <div class="code-line">
                       <span class="line-no">05</span
                       ><code
                         >&nbsp; company:
-                        <span class="syntax-string">'En-Collaborate'</span
+                        <span class="syntax-string" id="code-profile-company"
+                          >'En-Collaborate'</span
                         >,</code
                       >
                     </div>
@@ -519,8 +547,22 @@
                   ><span><b class="git">⌘</b> Git &amp; GitHub</span>
                 </div>
               </section>
+              <section
+                class="stack-section github-overview"
+                aria-labelledby="github-overview-title"
+              >
+                <div class="section-heading compact">
+                  <h2 id="github-overview-title">GitHub at a glance</h2>
+                  <a class="text-link" href="#activity"
+                    >View activity <svg><use href="#i-arrow" /></svg
+                  ></a>
+                </div>
+                <div class="github-stats" id="home-github-stats"></div>
+              </section>
               <footer class="content-footer">
-                <span>© <span id="home-year">2026</span> Yanwar Sarip</span
+                <span
+                  >© <span id="home-year">2026</span>
+                  <span data-profile-name>Yanwar Sarip</span></span
                 ><a href="#contact"
                   >Let’s connect <svg><use href="#i-external" /></svg
                 ></a>
@@ -596,7 +638,9 @@
             <svg><use href="#i-terminal" /></svg><span>Terminal</span></button
           ><span class="status-encoding">UTF-8</span
           ><span id="status-language">Markdown</span
-          ><span class="status-copyright">© Yanwar Sarip</span>
+          ><span class="status-copyright"
+            >© <span data-profile-name>Yanwar Sarip</span></span
+          >
         </div>
       </footer>
     </div>
