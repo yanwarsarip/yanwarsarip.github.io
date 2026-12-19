@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
+    inputs:
+      calendar_snapshot:
+        description: "Optional one-time authenticated daily calendar JSON"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -24,12 +29,15 @@ jobs:
         uses: actions/checkout@v6
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Prepare static website and sync public GitHub data
+      - name: Prepare website and sync GitHub contribution calendar
+        env:
+          PORTFOLIO_CONTRIBUTIONS_TOKEN: ${{ secrets.PORTFOLIO_CONTRIBUTIONS_TOKEN }}
+          PORTFOLIO_CALENDAR_SNAPSHOT: ${{ inputs.calendar_snapshot }}
         run: |
           mkdir -p _site/data
           cp index.html styles.css app.js github-account.js .nojekyll _site/
           cp -R assets _site/assets
-          python3 scripts/sync-github.py _site/data/github.js
+          python3 scripts/sync-github.py _site/data/github.js --require-private-calendar
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

@@ -1,5 +1,5 @@
-// Public profile and activity are refreshed in the browser. The yearly
-// contribution calendar comes from the periodically rebuilt Pages artifact.
+// Public profile and activity are refreshed in the browser. Anonymous daily
+// contribution totals are published by the periodically rebuilt Pages artifact.
 const publishedGitHubData = window.portfolioGithubData || {};
 const accountCacheKey = "ripyanr-public-account-v1";
 const snapshotFetchedAt = Date.parse(publishedGitHubData.fetchedAt) || 0;
@@ -328,7 +328,7 @@ function githubStats(compact = false) {
     ["box", "Public repositories", repositories.length],
     ["star", "Stars received", stars],
     ["user", "Followers", profile.followers],
-    ["git", "Visible contributions", calendarData?.total],
+    ["git", calendarData?.includesPrivate ? "Total contributions" : "Visible contributions", calendarData?.total],
   ];
   if (!compact)
     stats.push(
@@ -381,9 +381,15 @@ function contributionChart() {
     );
   }
   const total = new Intl.NumberFormat("en").format(calendarData.total);
-  return `<div class="contribution-summary"><strong>${total}</strong><span>contributions visible on GitHub in the last year</span><span class="contribution-active">${activeDays} active days</span></div>
+  const description = calendarData.includesPrivate
+    ? "public and private contributions in the last year"
+    : "contributions visible on GitHub in the last year";
+  const accessibleDescription = calendarData.includesPrivate
+    ? "public and private contributions"
+    : "visible contributions";
+  return `<div class="contribution-summary"><strong>${total}</strong><span>${description}</span><span class="contribution-active">${activeDays} active days</span></div>
     <div class="contribution-scroll" tabindex="0" role="region" aria-label="Yearly contribution calendar" style="--weeks:${weeks}">
-      <div class="contribution-calendar" role="img" aria-label="${total} visible contributions, ${activeDays} active days, ${dateLabel(days[0][0] + "T00:00:00Z")} through ${dateLabel(days.at(-1)[0] + "T00:00:00Z")}">
+      <div class="contribution-calendar" role="img" aria-label="${total} ${accessibleDescription}, ${activeDays} active days, ${dateLabel(days[0][0] + "T00:00:00Z")} through ${dateLabel(days.at(-1)[0] + "T00:00:00Z")}">
         <div class="calendar-months">${months.map(({ month, week }) => `<span style="grid-column:${week}">${month}</span>`).join("")}</div>
         <div class="calendar-days"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
         <div class="calendar-grid">${cells.join("")}</div>

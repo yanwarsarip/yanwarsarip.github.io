@@ -1,7 +1,8 @@
-"""Generate a static snapshot of the publicly visible ripyanr GitHub profile."""
+"""Publish the public profile and an anonymous daily contribution calendar."""
 
 import argparse
 import json
+import os
 import re
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -11,6 +12,35 @@ from urllib.request import Request, urlopen
 
 USERNAME = "ripyanr"
 API = f"https://api.github.com/users/{USERNAME}"
+GRAPHQL_API = "https://api.github.com/graphql"
+CALENDAR_TOKEN_ENV = "PORTFOLIO_CONTRIBUTIONS_TOKEN"
+CALENDAR_SNAPSHOT_ENV = "PORTFOLIO_CALENDAR_SNAPSHOT"
+CONTRIBUTION_LEVELS = {
+    "NONE": 0,
+    "FIRST_QUARTILE": 1,
+    "SECOND_QUARTILE": 2,
+    "THIRD_QUARTILE": 3,
+    "FOURTH_QUARTILE": 4,
+}
+CALENDAR_QUERY = """
+query PortfolioContributionCalendar {
+  viewer {
+    login
+    contributionsCollection {
+      contributionCalendar {
+        totalContributions
+        weeks {
+          contributionDays {
+            date
+            contributionCount
+            contributionLevel
+          }
+        }
+      }
+    }
+  }
+}
+"""
 PROFILE_FIELDS = (
     "login", "name", "bio", "company", "location", "blog", "avatar_url",
     "twitter_username", "public_repos", "public_gists", "followers", "following", "created_at",
@@ -25,6 +55,92 @@ def public_request(url):
     })
     with urlopen(request, timeout=30) as response:
         return response.read().decode("utf-8"), response.headers
+
+
+def format_calendar(days, *, includes_private=False, expected_total=None):
+    days = sorted(days)
+    if not 350 <= len(days) <= 380 or any(
+        next_day - day != timedelta(days=1)
+        for (day, _, _), (next_day, _, _) in zip(days, days[1:])
+    ):
+        raise ValueError("Expected a complete year of consecutive contribution dates")
+    if any(
+        type(count) is not int or count < 0 or
+        type(level) is not int or level not in range(5) or
+        (count == 0) != (level == 0)
+        for _, count, level in days
+    ):
+        raise ValueError("Invalid contribution count or level")
+
+    total = sum(count for _, count, _ in days)
+    if expected_total is not None and (
+        type(expected_total) is not int or expected_total != total
+    ):
+        raise ValueError("Contribution calendar total does not match its daily counts")
+    return {
+        "total": total,
+        "days": [[day.isoformat(), count, level] for day, count, level in days],
+        "includesPrivate": includes_private,
+    }
+
+
+def authenticated_calendar(token):
+    # Ask only for the owner's anonymized calendar, never repository or event details.
+    request = Request(
+        GRAPHQL_API,
+        data=json.dumps({"query": CALENDAR_QUERY}).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "YanwarPortfolioGitHubSync/1.0",
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=30) as response:
+        scopes = response.headers.get("X-OAuth-Scopes")
+        if scopes is not None and not {"read:user", "user"}.intersection(
+            scope.strip() for scope in scopes.split(",")
+        ):
+            raise ValueError("Contribution token requires the read:user scope")
+        result = json.load(response)
+    if result.get("errors"):
+        raise ValueError("GitHub GraphQL could not return the contribution calendar")
+    viewer = result["data"]["viewer"]
+    if viewer.get("login", "").lower() != USERNAME:
+        raise ValueError(f"Contribution token must belong to {USERNAME}")
+
+    calendar = viewer["contributionsCollection"]["contributionCalendar"]
+    days = [
+        (
+            date.fromisoformat(day["date"]),
+            day["contributionCount"],
+            CONTRIBUTION_LEVELS[day["contributionLevel"]],
+        )
+        for week in calendar["weeks"]
+        for day in week["contributionDays"]
+    ]
+    return format_calendar(
+        days,
+        includes_private=True,
+        expected_total=calendar["totalContributions"],
+    )
+
+
+def manual_calendar(snapshot):
+    """Accept a one-time calendar exported from an authenticated GitHub query."""
+    calendar = json.loads(snapshot)
+    if (
+        not isinstance(calendar, dict) or
+        set(calendar) != {"total", "days", "includesPrivate"} or
+        calendar["includesPrivate"] is not True
+    ):
+        raise ValueError("Expected an authenticated daily contribution snapshot")
+    return format_calendar(
+        [(date.fromisoformat(day), count, level) for day, count, level in calendar["days"]],
+        includes_private=True,
+        expected_total=calendar["total"],
+    )
 
 
 class CalendarParser(HTMLParser):
@@ -61,17 +177,7 @@ class CalendarParser(HTMLParser):
         if set(self.cells) != set(self.counts):
             raise ValueError("Contribution calendar is missing daily counts")
         days = sorted((day, self.counts[cell], level) for cell, (day, level) in self.cells.items())
-        if not 350 <= len(days) <= 380 or any(
-            next_day - day != timedelta(days=1)
-            for (day, _, _), (next_day, _, _) in zip(days, days[1:])
-        ):
-            raise ValueError("Expected a complete year of public contribution dates")
-        if any(level not in range(5) or (count == 0) != (level == 0) for _, count, level in days):
-            raise ValueError("Unexpected contribution level")
-        return {
-            "total": sum(count for _, count, _ in days),
-            "days": [[day.isoformat(), count, level] for day, count, level in days],
-        }
+        return format_calendar(days)
 
 
 def compact_event(event):
@@ -102,16 +208,29 @@ def public_events():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--require-private-calendar",
+        action="store_true",
+        help=f"Require {CALENDAR_TOKEN_ENV} or a one-time authenticated calendar snapshot",
+    )
     args = parser.parse_args()
+
+    token = os.environ.get(CALENDAR_TOKEN_ENV, "").strip()
+    snapshot = os.environ.get(CALENDAR_SNAPSHOT_ENV, "").strip()
+    if args.require_private_calendar and not token and not snapshot:
+        parser.error(f"Set the {CALENDAR_TOKEN_ENV} Actions secret to sync private contributions.")
 
     profile = json.loads(public_request(API)[0])
     if profile.get("login", "").lower() != USERNAME:
         raise ValueError("Unexpected GitHub profile")
-    # Read the same contribution calendar an anonymous GitHub visitor sees.
-    # An authenticated owner query can return private contribution totals.
-    calendar_parser = CalendarParser()
-    calendar_parser.feed(public_request(f"https://github.com/users/{USERNAME}/contributions")[0])
-    calendar = calendar_parser.calendar()
+    if snapshot:
+        calendar = manual_calendar(snapshot)
+    elif token:
+        calendar = authenticated_calendar(token)
+    else:
+        calendar_parser = CalendarParser()
+        calendar_parser.feed(public_request(f"https://github.com/users/{USERNAME}/contributions")[0])
+        calendar = calendar_parser.calendar()
     data = {
         "fetchedAt": datetime.now(timezone.utc).isoformat(),
         "profile": {key: profile.get(key) for key in PROFILE_FIELDS},
@@ -122,7 +241,8 @@ def main():
     encoded = json.dumps(data, ensure_ascii=True, separators=(",", ":"))
     args.output.write_text("window.portfolioGithubData = " + encoded + ";\n", encoding="utf-8")
     args.output.with_suffix(".json").write_text(encoded + "\n", encoding="utf-8")
-    print(f"Saved public profile, {len(data['events'])} events, and {calendar['total']} visible contributions to {args.output}")
+    source = "public and private" if calendar["includesPrivate"] else "publicly visible"
+    print(f"Saved public profile, {len(data['events'])} public events, and {calendar['total']} {source} contributions to {args.output}")
 
 
 if __name__ == "__main__":
