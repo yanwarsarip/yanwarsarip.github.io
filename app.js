@@ -1,4 +1,28 @@
 const github = "https://github.com/ripyanr";
+const contactDetails = {
+  email: "ripyanr.us@gmail.com",
+  linkedin: "https://www.linkedin.com/in/ripyanr",
+};
+const websiteProjects = [
+  {
+    name: "Reducates",
+    domain: "reducates.com",
+    url: "https://reducates.com/",
+    description:
+      "An AI-powered research platform designed to support research workflows, data analysis, and insight generation.",
+    category: "Research platform",
+    mark: "R",
+  },
+  {
+    name: "En-Collaborate",
+    domain: "encollaborate.io",
+    url: "https://encollaborate.io/",
+    description:
+      "An AI-powered collaboration platform for researchers, educators, and creative communities, supporting content and image generation.",
+    category: "Collaboration & AI",
+    mark: "E",
+  },
+];
 const repositorySnapshot = [
   {
     name: "raccount-sso",
@@ -484,6 +508,18 @@ function renderFeaturedProjects() {
     : '<p class="empty-state">No public repositories available.</p>';
 }
 
+function websiteProjectCards() {
+  return websiteProjects
+    .map(
+      (project) => `<article class="project-card website-project-card">
+    <div class="website-card-header"><span class="website-mark">${project.mark}</span><div><h3>${project.name}</h3><span class="website-domain">${project.domain}</span></div><span class="website-category">${project.category}</span></div>
+    <p>${project.description}</p>
+    <div class="website-card-footer"><span>${icon("code")} Built &amp; maintained</span><a class="text-link" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${project.name} website">Visit website ${icon("external")}</a></div>
+  </article>`,
+    )
+    .join("");
+}
+
 function updateRepositoryChrome() {
   document.querySelector("#repository-count").textContent = repositories.length;
   document.querySelector("#status-repo-count").textContent =
@@ -499,11 +535,13 @@ function updateRepositoryChrome() {
 
 let updateProjectListing = null;
 function renderProjects() {
-  view.innerHTML = `${pageHeader("github.com/ripyanr", "Projects", "Explore the public repositories in my GitHub workspace, from single sign-on SDKs and desktop applications to open-source forks.")}
+  view.innerHTML = `${pageHeader("projects.ts", "Projects", "Websites I’ve built and maintain, along with public repositories, developer tools, and open-source projects from my GitHub workspace.")}
+    <section class="website-project-section" aria-labelledby="web-projects-title"><div class="section-heading"><h2 id="web-projects-title">Web projects</h2></div><div class="website-project-grid">${websiteProjectCards()}</div></section>
+    <section aria-labelledby="public-repos-title"><div class="section-heading"><h2 id="public-repos-title">Public GitHub repositories</h2></div>
     <div class="listing-tools"><div class="filter-group" aria-label="Filter repositories">
       <button class="filter-button selected" data-filter="all" aria-pressed="true">All</button><button class="filter-button" data-filter="source" aria-pressed="false">Source</button><button class="filter-button" data-filter="fork" aria-pressed="false">Forks</button>
     </div><label class="repo-search">${icon("search")}<input id="repo-search" type="search" placeholder="Find repository..." aria-label="Find repository"></label></div>
-    <p class="listing-count" id="listing-count" aria-live="polite"></p><div class="project-grid repository-grid" id="repository-grid"></div>${footer()}`;
+    <p class="listing-count" id="listing-count" aria-live="polite"></p><div class="project-grid repository-grid" id="repository-grid"></div></section>${footer()}`;
   let filter = "all";
   const input = document.querySelector("#repo-search");
   const grid = document.querySelector("#repository-grid");
@@ -556,8 +594,8 @@ function renderAbout() {
   const infoRow = (label, value) =>
     `<div class="info-row"><span>${label}</span><span>${escapeHtml(value === "" || value == null ? "—" : value)}</span></div>`;
   view.innerHTML = `${pageHeader("about.json", "About me", escapeHtml(description))}
-    <div class="about-grid"><article class="detail-card"><h2>My work</h2><p>I work with PHP, Laravel, and TypeScript. My recent public repositories focus on identity integration through RAccount, with SDKs for Laravel and JavaScript environments.</p><p>My GitHub history also includes Pascal desktop applications and open-source libraries. I enjoy exploring tools that bring software systems together.</p><a class="text-link" href="#projects">Explore my repositories ${icon("arrow")}</a></article>
-    <article class="detail-card"><div class="profile-identity"><img src="assets/avatar.png" data-profile-avatar alt="${escapeHtml(profile.name)}'s GitHub avatar"><div><h2 data-profile-name>${escapeHtml(profile.name)}</h2><span>@${profile.login}</span></div></div>${infoRow("Location", profile.location)}${infoRow("Company", profile.company)}${infoRow("GitHub since", profile.created_at ? new Date(profile.created_at).getUTCFullYear() : "")}<div class="info-row"><span>Public repositories</span><span id="about-repo-count">${repositories.length}</span></div>${infoRow("Followers", profile.followers ?? "—")}${infoRow("Following", profile.following ?? "—")}${profile.blog ? `<div class="info-row"><span>Website</span><a href="${escapeHtml(profile.blog)}" target="_blank" rel="noopener noreferrer">${escapeHtml(new URL(profile.blog).hostname)} ↗</a></div>` : ""}<div class="info-row"><span>Profile</span><a href="${github}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div><p class="profile-sync-note" id="profile-sync-status" aria-live="polite">${accountStatus(profileState)}</p></article></div>
+    <div class="about-grid"><article class="detail-card"><h2>My work</h2><p>I work with PHP, Laravel, and TypeScript. My recent public repositories focus on identity integration through RAccount, with SDKs for Laravel and JavaScript environments.</p><p>I build and maintain ${websiteProjects.map((project) => `<a class="inline-project-link" href="${project.url}" target="_blank" rel="noopener noreferrer">${project.name}</a>`).join(" and ")}, alongside work in desktop applications and open-source libraries. I enjoy exploring tools that bring software systems together.</p><a class="text-link" href="#projects">Explore my projects ${icon("arrow")}</a></article>
+    <article class="detail-card"><div class="profile-identity"><img src="assets/avatar.png" data-profile-avatar alt="${escapeHtml(profile.name)}'s GitHub avatar"><div><h2 data-profile-name>${escapeHtml(profile.name)}</h2><span>@${profile.login}</span></div></div>${infoRow("Location", profile.location)}${infoRow("Company", profile.company)}${infoRow("GitHub since", profile.created_at ? new Date(profile.created_at).getUTCFullYear() : "")}<div class="info-row"><span>Public repositories</span><span id="about-repo-count">${repositories.length}</span></div>${infoRow("Followers", profile.followers ?? "—")}${infoRow("Following", profile.following ?? "—")}${profile.blog ? `<div class="info-row"><span>Website</span><a href="${escapeHtml(profile.blog)}" target="_blank" rel="noopener noreferrer">${escapeHtml(new URL(profile.blog).hostname)} ↗</a></div>` : ""}<div class="info-row"><span>GitHub</span><a href="${github}" target="_blank" rel="noopener noreferrer">@ripyanr ↗</a></div><div class="info-row"><span>LinkedIn</span><a href="${contactDetails.linkedin}" target="_blank" rel="noopener noreferrer">/in/ripyanr ↗</a></div><div class="info-row"><span>Email</span><a href="mailto:${contactDetails.email}">${contactDetails.email}</a></div><p class="profile-sync-note" id="profile-sync-status" aria-live="polite">${accountStatus(profileState)}</p></article></div>
     <section class="detail-card"><h2>What I’m exploring</h2><p>Application architecture, authentication flows, API integrations, and developer tooling. My public repository history spans TypeScript and PHP interfaces alongside earlier Pascal work.</p><div class="page-actions"><a class="button primary" href="#skills">View my toolkit ${icon("arrow")}</a><a class="button secondary" href="#activity">GitHub activity ${icon("arrow")}</a><a class="button secondary" href="#contact">Connect ${icon("external")}</a></div></section>${footer()}`;
 }
 function renderSkills() {
@@ -595,16 +633,39 @@ function renderSkills() {
 }
 function renderContact() {
   const profile = profileState.data;
-  const affiliation = [
-    profile.company ? `I’m affiliated with ${profile.company}.` : "",
-    profile.location ? `Based in ${profile.location}.` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const twitter = profile.twitter_username;
-  view.innerHTML = `${pageHeader("contact.sh", "Let’s connect", "Interested in my work, a potential collaboration, or building something together? You can find me through my public profiles.")}
-    <div class="contact-links"><a class="contact-card" href="${github}" target="_blank" rel="noopener noreferrer">${icon("github")}<div><strong>GitHub</strong><span>github.com/${profile.login}</span></div>${icon("external")}</a>${twitter ? `<a class="contact-card" href="https://x.com/${twitter}" target="_blank" rel="noopener noreferrer">${icon("x")}<div><strong>X / Twitter</strong><span>@${twitter}</span></div>${icon("external")}</a>` : ""}</div>
-    <article class="detail-card"><h2>${profile.location ? `Based in ${escapeHtml(profile.location)}` : "Find me on GitHub"}</h2><p>${escapeHtml(affiliation)} Find my public repositories on GitHub and get to know the projects I’m working on.</p><div class="page-actions"><a class="button primary" href="${github}" target="_blank" rel="noopener noreferrer">${icon("github")} Visit GitHub ${icon("external")}</a><a class="button secondary" href="#projects">Browse my work ${icon("arrow")}</a></div></article>${footer()}`;
+  const affiliation = profile.company
+    ? `I’m affiliated with ${profile.company}.`
+    : "";
+  const channels = [
+    {
+      icon: "mail",
+      label: "Email",
+      value: contactDetails.email,
+      href: `mailto:${contactDetails.email}`,
+    },
+    {
+      icon: "linkedin",
+      label: "LinkedIn",
+      value: "linkedin.com/in/ripyanr",
+      href: contactDetails.linkedin,
+    },
+    {
+      icon: "github",
+      label: "GitHub",
+      value: `github.com/${profile.login}`,
+      href: github,
+    },
+  ];
+  if (profile.twitter_username)
+    channels.push({
+      icon: "x",
+      label: "X / Twitter",
+      value: `@${profile.twitter_username}`,
+      href: `https://x.com/${profile.twitter_username}`,
+    });
+  view.innerHTML = `${pageHeader("contact.sh", "Let’s connect", "Interested in my work, a potential collaboration, or building something together? Reach me directly by email or through my professional profiles.")}
+    <div class="contact-links">${channels.map((channel) => `<a class="contact-card${channel.icon === "mail" ? " email-contact" : ""}" href="${channel.href}" ${channel.icon === "mail" ? "" : 'target="_blank" rel="noopener noreferrer"'}>${icon(channel.icon)}<div><strong>${channel.label}</strong><span>${channel.value}</span></div>${icon(channel.icon === "mail" ? "arrow" : "external")}</a>`).join("")}</div>
+    <article class="detail-card"><h2>${profile.location ? `Based in ${escapeHtml(profile.location)}` : "Find me online"}</h2><p>${escapeHtml(affiliation)} Reach out about a potential project, technical collaboration, or professional opportunity.</p><div class="page-actions"><a class="button primary" href="mailto:${contactDetails.email}">${icon("mail")} Send an email ${icon("arrow")}</a><a class="button secondary" href="${contactDetails.linkedin}" target="_blank" rel="noopener noreferrer">${icon("linkedin")} Connect on LinkedIn ${icon("external")}</a></div></article>${footer()}`;
 }
 function renderProject(repo) {
   const [style, mark] = repoStyle(repo);
@@ -689,6 +750,8 @@ function renderRoute(refresh = false) {
     view.innerHTML = homeMarkup;
     document.querySelector("#home-year").textContent = new Date().getFullYear();
     renderFeaturedProjects();
+    document.querySelector("#home-website-projects").innerHTML =
+      websiteProjectCards();
     updateHomeProfile();
     renderGithubStats();
   } else if (route === "projects") renderProjects();
@@ -826,6 +889,24 @@ function updateSearch() {
   const search = searchInput.value.toLowerCase().trim();
   const searchableItems = [
     ...searchableFiles,
+    ...websiteProjects.map((project) => ({
+      route: "projects",
+      name: project.name,
+      detail: project.domain,
+      mark: icon("link"),
+    })),
+    {
+      route: "contact",
+      name: "LinkedIn",
+      detail: "Professional profile",
+      mark: icon("linkedin"),
+    },
+    {
+      route: "contact",
+      name: contactDetails.email,
+      detail: "Email contact",
+      mark: icon("mail"),
+    },
     ...repositories.map((repo) => ({
       route: routeFor(repo),
       name: repo.name,
