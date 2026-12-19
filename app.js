@@ -5,6 +5,8 @@ const contactDetails = {
 };
 const websiteProjects = [
   {
+    route: "work/reducates",
+    file: "reducates.md",
     name: "Reducates",
     domain: "reducates.com",
     url: "https://reducates.com/",
@@ -12,8 +14,22 @@ const websiteProjects = [
       "An AI-powered research platform designed to support research workflows, data analysis, and insight generation.",
     category: "Research platform",
     mark: "R",
+    image: "assets/projects/reducates.webp",
+    imageAlt: "Reducates homepage with its AI research introduction and navigation",
+    previewLabel: "Development preview",
+    role: "Development & maintenance",
+    stack: ["PHP", "Laravel"],
+    audience: "Researchers",
+    challenge: "Researchers need a practical way to analyze information and turn findings into usable insights throughout the research process.",
+    focus: [
+      "AI-assisted research and information discovery.",
+      "Data analysis, insight generation, and research reporting.",
+      "Access to research content through the archive and AI Digests.",
+    ],
   },
   {
+    route: "work/encollaborate",
+    file: "encollaborate.md",
     name: "En-Collaborate",
     domain: "encollaborate.io",
     url: "https://encollaborate.io/",
@@ -21,6 +37,17 @@ const websiteProjects = [
       "An AI-powered collaboration platform for researchers, educators, and creative communities, supporting content and image generation.",
     category: "Collaboration & AI",
     mark: "E",
+    image: "assets/projects/encollaborate.webp",
+    imageAlt: "En-Collaborate homepage introducing its AI collaboration platform",
+    previewLabel: "Website preview",
+    role: "Development & maintenance",
+    audience: "Researchers, educators & creators",
+    challenge: "Research, education, and creative work often involve time-consuming content production and collaboration across different workflows.",
+    focus: [
+      "AI-assisted content creation for research and education.",
+      "Image generation for creative work.",
+      "A shared platform for research, educational, and creative communities.",
+    ],
   },
 ];
 const repositorySnapshot = [
@@ -279,6 +306,17 @@ const files = {
     label: ">_",
     detail: "Contact & social links",
   },
+  ...Object.fromEntries(websiteProjects.map((project) => [
+    project.route,
+    {
+      mode: "Markdown",
+      title: project.name,
+      name: project.file,
+      icon: "md",
+      label: "M↓",
+      detail: `${project.name} case study`,
+    },
+  ])),
 };
 const workspace = document.querySelector(".workspace");
 const view = document.querySelector("#view");
@@ -491,8 +529,9 @@ function projectCard(repo) {
   const [style, mark, dot] = repoStyle(repo);
   return `<article class="project-card">
     <div class="project-card-top"><span class="project-icon ${style}" aria-hidden="true">${mark}</span><span class="project-year">${repo.fork ? "Fork · " : ""}${repo.year}</span><a class="project-out" href="${repoUrl(repo)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(repo.title)} on GitHub">${icon("external")}</a></div>
-    <h3><a href="#${routeFor(repo)}">${escapeHtml(repo.title)}</a></h3><p>${escapeHtml(repo.description)}</p>
+    <h3><a class="project-title-link" href="#${routeFor(repo)}">${escapeHtml(repo.title)}</a></h3><p>${escapeHtml(repo.description)}</p>
     <div class="project-meta"><span>${repo.language ? `<i class="language-dot ${dot}"></i> ${escapeHtml(repo.language)}` : repo.kind}</span><span>${repo.stars ? `${icon("star")} ${repo.stars}` : repo.fork ? "Fork" : repo.kind}</span></div>
+    <span class="text-link repo-detail-link" aria-hidden="true">View details ${icon("arrow")}</span>
   </article>`;
 }
 
@@ -519,9 +558,16 @@ function websiteProjectCards() {
   return websiteProjects
     .map(
       (project) => `<article class="project-card website-project-card">
-    <div class="website-card-header"><span class="website-mark" aria-hidden="true">${project.mark}</span><div><h3>${project.name}</h3><span class="website-domain">${project.domain}</span></div><span class="website-category">${project.category}</span></div>
-    <p>${project.description}</p>
-    <div class="website-card-footer"><span>${icon("code")} Built &amp; maintained</span><a class="text-link" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${project.name} website">Visit website ${icon("external")}</a></div>
+    <div class="website-card-header"><span class="website-mark" aria-hidden="true">${project.mark}</span><div><h3>${project.name}</h3><span class="website-category">${project.category}</span></div></div>
+    <a class="website-preview" href="#${project.route}" aria-label="View ${project.name} case study">
+      <span class="website-preview-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${project.domain}</span>${icon("arrow")}</span>
+      <img src="${project.image}" alt="${project.imageAlt}" width="1200" height="542" loading="lazy" decoding="async">
+    </a>
+    <div class="website-card-content">
+      <p>${project.description}</p>
+      <div class="website-role">${icon("code")} ${project.role}</div>
+      <div class="website-card-footer"><a class="text-link case-study-link" href="#${project.route}" aria-label="Read ${project.name} case study">Case study ${icon("arrow")}</a><a class="text-link website-live-link" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${project.name} website">Visit website ${icon("external")}</a></div>
+    </div>
   </article>`,
     )
     .join("");
@@ -546,10 +592,10 @@ function renderProjects() {
     <section class="website-project-section" aria-labelledby="web-projects-title"><div class="section-heading"><h2 id="web-projects-title">Web projects</h2></div><div class="website-project-grid">${websiteProjectCards()}</div></section>
     <section aria-labelledby="public-repos-title"><div class="section-heading"><h2 id="public-repos-title">Public GitHub repositories</h2></div>
     <div class="listing-tools"><div class="filter-group" aria-label="Filter repositories">
-      <button class="filter-button selected" data-filter="all" aria-pressed="true">All</button><button class="filter-button" data-filter="source" aria-pressed="false">Original</button><button class="filter-button" data-filter="fork" aria-pressed="false">Forks</button>
+      <button class="filter-button selected" data-filter="source" aria-pressed="true">Original</button><button class="filter-button" data-filter="all" aria-pressed="false">All</button><button class="filter-button" data-filter="fork" aria-pressed="false">Forks</button>
     </div><label class="repo-search">${icon("search")}<input id="repo-search" type="search" placeholder="Find repository..." aria-label="Find repository"></label></div>
     <p class="listing-count" id="listing-count" aria-live="polite"></p><div class="project-grid repository-grid" id="repository-grid"></div></section>${footer()}`;
-  let filter = "all";
+  let filter = "source";
   const input = document.querySelector("#repo-search");
   const grid = document.querySelector("#repository-grid");
   function update(renderCards = true) {
@@ -560,7 +606,7 @@ function renderProjects() {
         `${repo.name} ${repo.title} ${repo.language || ""} ${repo.description}`
           .toLowerCase()
           .includes(query),
-    );
+    ).sort((first, second) => Number(!!first.fork) - Number(!!second.fork));
     const forks = repositories.filter((repo) => repo.fork).length;
     const counts = {
       all: ["All", repositories.length],
@@ -699,13 +745,48 @@ function renderProject(repo) {
   view.innerHTML = `<a class="back-link" href="#projects">${icon("arrow")} All repositories</a><header class="page-header"><div class="project-detail-intro"><span class="project-icon ${style}">${mark}</span><p class="code-comment"><span>//</span> repositories/${escapeHtml(repo.name)}</p></div><h1>${escapeHtml(repo.title)}<span class="accent">.</span></h1><p class="page-description">${escapeHtml(repo.description)}</p><div class="page-actions">${external(repoUrl(repo), `${icon("github")} View source`, "button primary")}${repo.upstream ? external(repo.upstream, "Original upstream") : ""}</div></header>
     <div class="project-detail-grid"><article class="detail-card">${featureMarkup}${repo.install ? `<h2 style="margin-top:24px">Installation</h2><pre><code>${escapeHtml(repo.install)}</code></pre>` : ""}</article><aside class="detail-card"><h2>Repository details</h2><div class="info-row"><span>Language</span><span>${escapeHtml(repo.language || "—")}</span></div><div class="info-row"><span>Category</span><span>${repo.kind}</span></div><div class="info-row"><span>Last updated</span><span>${repo.updatedAt ? new Date(repo.updatedAt).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" }) : repo.year}</span></div><div class="info-row"><span>Stars</span><span>${repo.stars || 0}</span></div><div class="info-row"><span>Type</span><span>${repo.fork ? "Fork" : "Public source"}</span></div>${repo.tools ? `<div class="toolkit">${repo.tools.map((tool) => `<span>${tool}</span>`).join("")}</div>` : ""}</aside></div>${footer()}`;
 }
+
+function renderWebsiteProject(project) {
+  view.innerHTML = `
+    <a class="back-link" href="#projects">${icon("arrow")} All projects</a>
+    <header class="page-header case-study-header">
+      <div class="project-detail-intro"><span class="website-mark" aria-hidden="true">${project.mark}</span><p class="code-comment"><span>//</span> ${project.file}</p></div>
+      <h1>${project.name}<span class="accent">.</span></h1>
+      <p class="page-description">${project.description}</p>
+      <div class="page-actions">${external(project.url, "Visit website", "button primary")}<a class="button secondary" href="#contact">Get in touch ${icon("arrow")}</a></div>
+    </header>
+    <div class="case-study-overview">
+      <figure class="case-study-preview">
+        <div class="website-preview-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${project.domain}</span>${icon("code")}</div>
+        <img src="${project.image}" alt="${project.imageAlt}" width="1200" height="542" decoding="async">
+        <figcaption>${project.previewLabel}</figcaption>
+      </figure>
+      <aside class="detail-card">
+        <h2>My contribution</h2>
+        <p>I build and maintain ${project.name} as a web application.</p>
+        <div class="info-row"><span>Role</span><span>${project.role}</span></div>
+        <div class="info-row"><span>Product</span><span>${project.category}</span></div>
+        <div class="info-row"><span>Audience</span><span>${project.audience}</span></div>
+        <div class="info-row"><span>Website</span><a href="${project.url}" target="_blank" rel="noopener noreferrer">${project.domain} ↗</a></div>
+        ${project.stack ? `<div class="toolkit">${project.stack.map((tool) => `<span>${tool}</span>`).join("")}</div>` : ""}
+      </aside>
+    </div>
+    <article class="detail-card case-study-detail">
+      <h2>Project context</h2>
+      <p>${project.challenge}</p>
+      <h2>Technical focus</h2>
+      <ul>${project.focus.map((feature) => `<li>${feature}</li>`).join("")}</ul>
+    </article>
+    ${footer()}`;
+}
+
 const emptyEditorRoute = "workspace";
 const openFilesKey = "portfolio-open-files-v1";
 let openFiles = restoreOpenFiles();
 let currentRoute = "";
 
 function restoreOpenFiles() {
-  const defaults = ["home", "projects", "about", "activity"];
+  const defaults = ["home", "projects", "contact"];
   try {
     const saved = JSON.parse(sessionStorage.getItem(openFilesKey));
     if (Array.isArray(saved)) {
@@ -855,7 +936,7 @@ function renderBreadcrumb(route, repo) {
   const root = '<a href="#home">workspace</a>';
   breadcrumb.innerHTML = route === emptyEditorRoute
     ? root
-    : `${root}${icon("chevron")}${route.startsWith("project/") ? `<a href="#projects">repositories</a>${icon("chevron")}` : ""}<span class="breadcrumb-current">${escapeHtml(name)}</span>`;
+    : `${root}${icon("chevron")}${route.startsWith("project/") ? `<a href="#projects">repositories</a>${icon("chevron")}` : route.startsWith("work/") ? `<a href="#projects">projects</a>${icon("chevron")}` : ""}<span class="breadcrumb-current">${escapeHtml(name)}</span>`;
   document.querySelector("#status-language").textContent =
     route === emptyEditorRoute ? "No file open" : file?.mode || repo?.language || "Repository";
 }
@@ -865,7 +946,7 @@ function updateActiveLinks(route) {
     const active =
       link.dataset.route === route ||
       (link.closest(".activity") &&
-        route.startsWith("project/") &&
+        (route.startsWith("project/") || route.startsWith("work/")) &&
         link.dataset.route === "projects");
     link.classList.toggle("active", active);
     if (active) link.setAttribute("aria-current", "page");
@@ -884,6 +965,7 @@ function renderRoute(refresh = false) {
   openFile(route);
   view.classList.toggle("empty-editor-view", route === emptyEditorRoute);
   const repo = repositories.find((item) => routeFor(item) === route);
+  const websiteProject = websiteProjects.find((item) => item.route === route);
   if (route === emptyEditorRoute) renderEmptyEditor();
   else if (route === "home") {
     view.innerHTML = homeMarkup;
@@ -891,18 +973,27 @@ function renderRoute(refresh = false) {
     renderFeaturedProjects();
     document.querySelector("#home-website-projects").innerHTML =
       websiteProjectCards();
+    document.querySelector("#developer-profile").open = !mobileProfileLayout.matches;
     updateHomeProfile();
-    renderGithubStats();
   } else if (route === "projects") renderProjects();
   else if (route === "about") renderAbout();
   else if (route === "activity") renderGithubActivity();
   else if (route === "skills") renderSkills();
   else if (route === "contact") renderContact();
+  else if (websiteProject) renderWebsiteProject(websiteProject);
   else if (repo) renderProject(repo);
   else renderMissingProject();
   renderTabs(route);
   renderBreadcrumb(route, repo);
   updateActiveLinks(route);
+  if (!refresh && repo) {
+    document.querySelector("#repo-toggle").setAttribute("aria-expanded", "true");
+    document.querySelector("#repo-tree").hidden = false;
+  }
+  if (!refresh && websiteProject) {
+    document.querySelector("#work-toggle").setAttribute("aria-expanded", "true");
+    document.querySelector("#work-tree").hidden = false;
+  }
   bindProfile();
   updatePageTitle();
   if (!refresh) {
@@ -934,6 +1025,12 @@ const mobileMenu = document.querySelector("#mobile-menu");
 const explorer = document.querySelector("#explorer");
 const editorArea = document.querySelector(".editor-area");
 const narrowLayout = window.matchMedia("(max-width: 900px)");
+const mobileProfileLayout = window.matchMedia("(max-width: 640px)");
+mobileProfileLayout.addEventListener("change", () => {
+  const profile = document.querySelector("#developer-profile");
+  if (profile) profile.open = !mobileProfileLayout.matches;
+});
+new ResizeObserver(() => revealTab(tabs.querySelector(".tab.active"))).observe(tabs);
 function syncExplorer() {
   const visible = narrowLayout.matches
     ? workspace.classList.contains("mobile-explorer-open")
@@ -964,7 +1061,7 @@ function toggleExplorer() {
     }
     workspace.classList.add("mobile-explorer-open");
     syncExplorer();
-    (explorer.querySelector(".tree-link.active:not([hidden])") ||
+    ([...explorer.querySelectorAll(".tree-link.active")].find((link) => !link.closest("[hidden]")) ||
       document.querySelector("#tree-toggle")).focus();
     return;
   }
@@ -987,7 +1084,7 @@ narrowLayout.addEventListener("change", () => {
   closeMobileExplorer();
   syncExplorer();
 });
-for (const id of ["tree-toggle", "repo-toggle"]) {
+for (const id of ["tree-toggle", "work-toggle", "repo-toggle"]) {
   const button = document.querySelector(`#${id}`);
   button.addEventListener("click", () => {
     const expanded = button.getAttribute("aria-expanded") === "true";
@@ -1047,13 +1144,6 @@ function updateSearch() {
   const search = searchInput.value.toLowerCase().trim();
   const searchableItems = [
     ...searchableFiles,
-    ...websiteProjects.map((project) => ({
-      route: "projects",
-      name: project.name,
-      detail: project.domain,
-      keywords: `${project.category} ${project.description}`,
-      mark: icon("link"),
-    })),
     {
       route: "contact",
       name: "LinkedIn",
@@ -1193,6 +1283,7 @@ function toggleTerminal(force) {
   terminal.hidden = !visible;
   railTerminal.setAttribute("aria-expanded", String(visible));
   document.querySelector("#status-terminal").setAttribute("aria-expanded", String(visible));
+  document.querySelector("#mobile-terminal").setAttribute("aria-expanded", String(visible));
   if (visible) commandInput.focus();
   else if (terminal.contains(document.activeElement)) {
     document.querySelector("#status-terminal").focus();
@@ -1261,6 +1352,10 @@ function runCommand(raw) {
   terminalBody.scrollTop = terminalBody.scrollHeight;
 }
 railTerminal.addEventListener("click", () => toggleTerminal());
+document.querySelector("#mobile-terminal").addEventListener("click", () => {
+  closeMobileExplorer();
+  toggleTerminal();
+});
 document
   .querySelector("#status-terminal")
   .addEventListener("click", () => toggleTerminal());
@@ -1313,7 +1408,6 @@ function updateRepositoryViews(dataChanged) {
 function updateAccountViews(profileChanged, activityChanged, calendarChanged) {
   if (currentRoute === "home") {
     if (profileChanged) updateHomeProfile();
-    if (profileChanged || calendarChanged) renderGithubStats();
   } else if (currentRoute === "about" && profileChanged) renderAbout();
   else if (
     currentRoute === "activity" &&
@@ -1338,8 +1432,7 @@ updateRepositoryChrome();
 window.addEventListener("hashchange", () => renderRoute());
 renderRoute();
 syncExplorer();
-if (window.matchMedia("(max-width: 640px), (max-height: 720px)").matches)
-  toggleTerminal(false);
+toggleTerminal(false);
 updateRepositoryViews(false);
 // A newly shared repository link may be newer than the local cache.
 if (

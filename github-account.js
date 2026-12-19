@@ -318,7 +318,7 @@ function updateHomeProfile() {
   }
 }
 
-function githubStats(compact = false) {
+function githubStats() {
   const profile = profileState.data;
   const stars = repositories.reduce(
     (total, repo) => total + (repo.stars || 0),
@@ -329,12 +329,9 @@ function githubStats(compact = false) {
     ["star", "Stars received", stars],
     ["user", "Followers", profile.followers],
     ["git", calendarData?.includesPrivate ? "Total contributions" : "Visible contributions", calendarData?.total],
+    ["user", "Following", profile.following],
+    ["code", "Public gists", profile.public_gists],
   ];
-  if (!compact)
-    stats.push(
-      ["user", "Following", profile.following],
-      ["code", "Public gists", profile.public_gists],
-    );
   return stats
     .map(
       ([symbol, label, value]) =>
@@ -344,9 +341,7 @@ function githubStats(compact = false) {
 }
 
 function renderGithubStats() {
-  const homeStats = document.querySelector("#home-github-stats");
   const activityStats = document.querySelector("#activity-github-stats");
-  if (homeStats) homeStats.innerHTML = githubStats(true);
   if (activityStats) activityStats.innerHTML = githubStats();
 }
 
