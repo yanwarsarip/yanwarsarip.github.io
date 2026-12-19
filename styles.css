@@ -571,18 +571,18 @@ svg {
   align-items: stretch;
   flex: none;
   overflow-x: auto;
-  scrollbar-width: none;
-}
-.tabs::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .tab {
   display: flex;
-  gap: 8px;
   align-items: center;
+  flex: 0 0 auto;
+  gap: 3px;
   white-space: nowrap;
-  padding: 0 17px;
+  padding: 0 7px 0 11px;
   min-width: 133px;
+  max-width: 258px;
   border-right: 1px solid var(--line);
   border-top: 2px solid transparent;
   font: 12px var(--mono);
@@ -596,18 +596,56 @@ svg {
 .tab:hover {
   background: var(--hover);
 }
-.tab-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--subtle);
-  margin-left: 6px;
+.tab-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
 }
-.tab.active .tab-dot {
-  background: var(--accent);
+.tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-close,
+.tab-new {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 4px;
+  color: var(--subtle);
+}
+.tab-close {
+  width: 27px;
+  height: 27px;
+}
+.tab-close svg,
+.tab-new svg {
+  width: 14px;
+  height: 14px;
+}
+.tab-new {
+  align-self: center;
+  width: 36px;
+  height: 33px;
+  margin: 0 4px;
+}
+.tab-close:hover,
+.tab-new:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.tab-link:focus-visible,
+.tab-close:focus-visible,
+.tab-new:focus-visible,
+.tree-link:focus-visible {
+  outline-offset: -3px;
 }
 .tabs-spacer {
   flex: 1;
+  min-width: 0;
 }
 .preview-label {
   display: flex;
@@ -725,7 +763,7 @@ svg {
   gap: 9px;
   align-items: center;
   justify-content: center;
-  min-height: 43px;
+  min-height: 44px;
   padding: 0 15px;
   border-radius: 6px;
   font-weight: 700;
@@ -1652,7 +1690,7 @@ svg {
     font-size: 16px;
   }
   .project-card p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .tree-link {
     gap: 7px;
@@ -1683,9 +1721,6 @@ svg {
   }
   .workspace.mobile-explorer-open .explorer {
     display: flex;
-  }
-  .workspace.explorer-collapsed .explorer {
-    display: none;
   }
   .hero {
     gap: 22px;
@@ -1788,21 +1823,30 @@ svg {
     overflow: visible;
   }
   .tabs {
-    height: 42px;
+    height: 48px;
     position: sticky;
     top: 54px;
     z-index: 6;
+    scrollbar-width: none;
   }
   .tab {
-    min-width: auto;
+    min-width: 116px;
+    max-width: 216px;
     font-size: 11px;
-    padding: 0 12px;
-    gap: 5px;
+    padding: 0 3px 0 8px;
+    gap: 3px;
+  }
+  .tab-close {
+    width: 36px;
+    height: 40px;
+  }
+  .tab-new {
+    width: 40px;
+    height: 40px;
   }
   .tab .file-icon {
     width: 17px;
   }
-  .tab-dot,
   .preview-label {
     display: none;
   }
@@ -1850,7 +1894,7 @@ svg {
   }
   .code-line {
     font-size: 12px;
-    line-height: 1.75;
+    line-height: 1.6;
   }
   .line-no {
     width: 31px;
@@ -1967,8 +2011,8 @@ svg {
     font-size: 11px;
   }
   .tab {
-    padding: 0 9px;
-    font-size: 10px;
+    padding: 0 3px 0 7px;
+    font-size: 11px;
   }
   .code-line {
     font-size: 11px;
@@ -2378,5 +2422,144 @@ svg {
   }
   .website-project-card p {
     font-size: 14px;
+  }
+}
+
+/* File closing, the welcome view, and small accessibility improvements. */
+.explorer-backdrop {
+  display: none;
+}
+.breadcrumb-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.breadcrumb a {
+  white-space: nowrap;
+}
+.breadcrumb a:hover {
+  color: var(--accent);
+}
+.empty-editor-view {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+}
+.empty-editor {
+  width: min(100%, 420px);
+  padding: 30px 0;
+  text-align: center;
+}
+.empty-editor-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-deep);
+  color: var(--accent);
+  margin: 0 auto 20px;
+}
+.empty-editor-icon svg {
+  width: 34px;
+  height: 34px;
+}
+.empty-editor h1 {
+  font-size: 28px;
+  letter-spacing: -0.6px;
+  margin: 0 0 10px;
+}
+.empty-editor p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+.empty-editor .page-actions {
+  justify-content: center;
+}
+.search-feedback {
+  margin: 0;
+  padding: 15px;
+  color: var(--muted);
+}
+.search-feedback:empty,
+.contact-feedback:empty {
+  display: none;
+}
+.search-field:focus-within {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.search-item {
+  min-height: 42px;
+}
+.search-item > span,
+.search-item small,
+.info-row span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.empty-state p {
+  margin: 0 0 12px;
+}
+.contact-feedback {
+  margin-top: 12px !important;
+  color: var(--accent) !important;
+}
+.filter-button {
+  min-height: 38px;
+}
+.repo-search {
+  min-height: 40px;
+}
+.activity-button[aria-expanded="true"] {
+  color: var(--accent);
+}
+@media (max-width: 900px) {
+  .workspace.mobile-explorer-open .explorer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 56px 0 0 48px;
+    z-index: 7;
+    background: #080b1070;
+  }
+}
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 106px;
+  }
+  .topbar .icon-button,
+  .topbar .command-trigger,
+  .github-top {
+    width: 38px;
+    height: 44px;
+    justify-content: center;
+  }
+  .mobile-menu {
+    margin-right: 2px;
+  }
+  .tree-link,
+  .tree-heading {
+    min-height: 44px;
+  }
+  .workspace.mobile-explorer-open .explorer-backdrop {
+    inset: 54px 0 0;
+  }
+  .repo-search,
+  .filter-button {
+    min-height: 44px;
+  }
+  .empty-editor-view {
+    min-height: 60dvh;
+  }
+  .search-item small {
+    text-align: right;
+  }
+}
+@media (max-width: 360px) {
+  .topbar {
+    padding-inline: 7px;
   }
 }

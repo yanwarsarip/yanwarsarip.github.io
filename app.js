@@ -232,45 +232,51 @@ let repositorySyncing = false;
 let repositorySyncFailed = false;
 const files = {
   home: {
+    mode: "Markdown",
+    title: "Home",
     name: "README.md",
     icon: "md",
     label: "M↓",
-    type: "Markdown",
     detail: "Portfolio overview",
   },
   about: {
+    mode: "JSON",
+    title: "About",
     name: "about.json",
     icon: "json",
     label: "{ }",
-    type: "JSON",
     detail: "About me",
   },
   projects: {
+    mode: "TypeScript",
+    title: "Projects",
     name: "projects.ts",
     icon: "ts",
     label: "TS",
-    type: "TypeScript",
-    detail: "Public repositories",
+    detail: "Web projects and public repositories",
   },
   activity: {
+    mode: "Log",
+    title: "Activity",
     name: "activity.log",
     icon: "sh",
     label: "↳",
-    type: "GitHub activity",
     detail: "GitHub statistics & contributions",
   },
   skills: {
+    mode: "CSS",
+    title: "Skills",
     name: "skills.css",
     icon: "css",
     label: "#",
-    type: "CSS",
     detail: "Technology stack",
   },
   contact: {
+    mode: "Shell",
+    title: "Contact",
     name: "contact.sh",
     icon: "sh",
     label: ">_",
-    type: "Shell",
     detail: "Contact & social links",
   },
 };
@@ -293,7 +299,7 @@ const repoUrl = (repo) => `${github}/${repo.name}`;
 const external = (url, label, className = "button secondary") =>
   `<a class="${className}" href="${url}" target="_blank" rel="noopener noreferrer">${label} ${icon("external")}</a>`;
 const footer = () =>
-  `<footer class="content-footer"><span>© ${new Date().getFullYear()} <span data-profile-name>${escapeHtml(profileState.data.name)}</span></span><a href="#contact">Let’s connect ${icon("external")}</a></footer>`;
+  `<footer class="content-footer"><span>© ${new Date().getFullYear()} <span data-profile-name>${escapeHtml(profileState.data.name)}</span></span><a href="#contact">Let’s connect ${icon("arrow")}</a></footer>`;
 const pageHeader = (comment, title, description) =>
   `<header class="page-header"><p class="code-comment"><span>//</span> ${comment}</p><h1>${title}<span class="accent">.</span></h1><p class="page-description">${description}</p></header>`;
 
@@ -459,12 +465,13 @@ async function refreshRepositories() {
   let changed = false;
   try {
     const items = await fetchRepositories();
-    repositories = normalizeRepositories(items);
+    const nextRepositories = normalizeRepositories(items);
+    changed = JSON.stringify(repositories) !== JSON.stringify(nextRepositories);
+    repositories = nextRepositories;
     lastRepositorySync = Date.now();
     repositorySource = "live";
     repositorySyncFailed = false;
     saveRepositoryCache(items);
-    changed = true;
   } catch {
     repositorySyncFailed = true;
   } finally {
@@ -483,7 +490,7 @@ function repoStyle(repo) {
 function projectCard(repo) {
   const [style, mark, dot] = repoStyle(repo);
   return `<article class="project-card">
-    <div class="project-card-top"><span class="project-icon ${style}">${mark}</span><span class="project-year">${repo.fork ? "Fork · " : ""}${repo.year}</span><a class="project-out" href="${repoUrl(repo)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(repo.title)} on GitHub">${icon("external")}</a></div>
+    <div class="project-card-top"><span class="project-icon ${style}" aria-hidden="true">${mark}</span><span class="project-year">${repo.fork ? "Fork · " : ""}${repo.year}</span><a class="project-out" href="${repoUrl(repo)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(repo.title)} on GitHub">${icon("external")}</a></div>
     <h3><a href="#${routeFor(repo)}">${escapeHtml(repo.title)}</a></h3><p>${escapeHtml(repo.description)}</p>
     <div class="project-meta"><span>${repo.language ? `<i class="language-dot ${dot}"></i> ${escapeHtml(repo.language)}` : repo.kind}</span><span>${repo.stars ? `${icon("star")} ${repo.stars}` : repo.fork ? "Fork" : repo.kind}</span></div>
   </article>`;
@@ -512,7 +519,7 @@ function websiteProjectCards() {
   return websiteProjects
     .map(
       (project) => `<article class="project-card website-project-card">
-    <div class="website-card-header"><span class="website-mark">${project.mark}</span><div><h3>${project.name}</h3><span class="website-domain">${project.domain}</span></div><span class="website-category">${project.category}</span></div>
+    <div class="website-card-header"><span class="website-mark" aria-hidden="true">${project.mark}</span><div><h3>${project.name}</h3><span class="website-domain">${project.domain}</span></div><span class="website-category">${project.category}</span></div>
     <p>${project.description}</p>
     <div class="website-card-footer"><span>${icon("code")} Built &amp; maintained</span><a class="text-link" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${project.name} website">Visit website ${icon("external")}</a></div>
   </article>`,
@@ -539,7 +546,7 @@ function renderProjects() {
     <section class="website-project-section" aria-labelledby="web-projects-title"><div class="section-heading"><h2 id="web-projects-title">Web projects</h2></div><div class="website-project-grid">${websiteProjectCards()}</div></section>
     <section aria-labelledby="public-repos-title"><div class="section-heading"><h2 id="public-repos-title">Public GitHub repositories</h2></div>
     <div class="listing-tools"><div class="filter-group" aria-label="Filter repositories">
-      <button class="filter-button selected" data-filter="all" aria-pressed="true">All</button><button class="filter-button" data-filter="source" aria-pressed="false">Source</button><button class="filter-button" data-filter="fork" aria-pressed="false">Forks</button>
+      <button class="filter-button selected" data-filter="all" aria-pressed="true">All</button><button class="filter-button" data-filter="source" aria-pressed="false">Original</button><button class="filter-button" data-filter="fork" aria-pressed="false">Forks</button>
     </div><label class="repo-search">${icon("search")}<input id="repo-search" type="search" placeholder="Find repository..." aria-label="Find repository"></label></div>
     <p class="listing-count" id="listing-count" aria-live="polite"></p><div class="project-grid repository-grid" id="repository-grid"></div></section>${footer()}`;
   let filter = "all";
@@ -557,7 +564,7 @@ function renderProjects() {
     const forks = repositories.filter((repo) => repo.fork).length;
     const counts = {
       all: ["All", repositories.length],
-      source: ["Source", repositories.length - forks],
+      source: ["Original", repositories.length - forks],
       fork: ["Forks", forks],
     };
     for (const button of view.querySelectorAll("[data-filter]")) {
@@ -569,7 +576,9 @@ function renderProjects() {
     if (!renderCards) return;
     grid.innerHTML = matching.length
       ? matching.map(projectCard).join("")
-      : `<p class="empty-state">${repositories.length ? "No repositories match your search." : "No public repositories available."}</p>`;
+      : repositories.length
+        ? `<div class="empty-state"><p>No repositories match your search.</p><button class="button secondary" id="reset-repo-filters">Clear search and filters</button></div>`
+        : '<p class="empty-state">No public repositories available.</p>';
   }
   view.querySelectorAll("[data-filter]").forEach((button) =>
     button.addEventListener("click", () => {
@@ -581,7 +590,13 @@ function renderProjects() {
       update();
     }),
   );
-  input.addEventListener("input", update);
+  input.addEventListener("input", () => update());
+  grid.addEventListener("click", (event) => {
+    if (!event.target.closest("#reset-repo-filters")) return;
+    input.value = "";
+    view.querySelector('[data-filter="all"]').click();
+    input.focus();
+  });
   updateProjectListing = update;
   update();
 }
@@ -665,7 +680,16 @@ function renderContact() {
     });
   view.innerHTML = `${pageHeader("contact.sh", "Let’s connect", "Interested in my work, a potential collaboration, or building something together? Reach me directly by email or through my professional profiles.")}
     <div class="contact-links">${channels.map((channel) => `<a class="contact-card${channel.icon === "mail" ? " email-contact" : ""}" href="${channel.href}" ${channel.icon === "mail" ? "" : 'target="_blank" rel="noopener noreferrer"'}>${icon(channel.icon)}<div><strong>${channel.label}</strong><span>${channel.value}</span></div>${icon(channel.icon === "mail" ? "arrow" : "external")}</a>`).join("")}</div>
-    <article class="detail-card"><h2>${profile.location ? `Based in ${escapeHtml(profile.location)}` : "Find me online"}</h2><p>${escapeHtml(affiliation)} Reach out about a potential project, technical collaboration, or professional opportunity.</p><div class="page-actions"><a class="button primary" href="mailto:${contactDetails.email}">${icon("mail")} Send an email ${icon("arrow")}</a><a class="button secondary" href="${contactDetails.linkedin}" target="_blank" rel="noopener noreferrer">${icon("linkedin")} Connect on LinkedIn ${icon("external")}</a></div></article>${footer()}`;
+    <article class="detail-card"><h2>${profile.location ? `Based in ${escapeHtml(profile.location)}` : "Find me online"}</h2><p>${escapeHtml(affiliation)} Reach out about a potential project, technical collaboration, or professional opportunity.</p><div class="page-actions"><a class="button primary" href="mailto:${contactDetails.email}">${icon("mail")} Send an email ${icon("arrow")}</a><button class="button secondary" id="copy-email">Copy email address</button></div><p class="contact-feedback" id="contact-feedback" role="status"></p></article>${footer()}`;
+  document.querySelector("#copy-email").addEventListener("click", async () => {
+    const feedback = document.querySelector("#contact-feedback");
+    try {
+      await navigator.clipboard.writeText(contactDetails.email);
+      feedback.textContent = "Email address copied.";
+    } catch {
+      feedback.textContent = `Email address: ${contactDetails.email}`;
+    }
+  });
 }
 function renderProject(repo) {
   const [style, mark] = repoStyle(repo);
@@ -675,7 +699,38 @@ function renderProject(repo) {
   view.innerHTML = `<a class="back-link" href="#projects">${icon("arrow")} All repositories</a><header class="page-header"><div class="project-detail-intro"><span class="project-icon ${style}">${mark}</span><p class="code-comment"><span>//</span> repositories/${escapeHtml(repo.name)}</p></div><h1>${escapeHtml(repo.title)}<span class="accent">.</span></h1><p class="page-description">${escapeHtml(repo.description)}</p><div class="page-actions">${external(repoUrl(repo), `${icon("github")} View source`, "button primary")}${repo.upstream ? external(repo.upstream, "Original upstream") : ""}</div></header>
     <div class="project-detail-grid"><article class="detail-card">${featureMarkup}${repo.install ? `<h2 style="margin-top:24px">Installation</h2><pre><code>${escapeHtml(repo.install)}</code></pre>` : ""}</article><aside class="detail-card"><h2>Repository details</h2><div class="info-row"><span>Language</span><span>${escapeHtml(repo.language || "—")}</span></div><div class="info-row"><span>Category</span><span>${repo.kind}</span></div><div class="info-row"><span>Last updated</span><span>${repo.updatedAt ? new Date(repo.updatedAt).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" }) : repo.year}</span></div><div class="info-row"><span>Stars</span><span>${repo.stars || 0}</span></div><div class="info-row"><span>Type</span><span>${repo.fork ? "Fork" : "Public source"}</span></div>${repo.tools ? `<div class="toolkit">${repo.tools.map((tool) => `<span>${tool}</span>`).join("")}</div>` : ""}</aside></div>${footer()}`;
 }
+const emptyEditorRoute = "workspace";
+const openFilesKey = "portfolio-open-files-v1";
+let openFiles = restoreOpenFiles();
 let currentRoute = "";
+
+function restoreOpenFiles() {
+  const defaults = ["home", "projects", "about", "activity"];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(openFilesKey));
+    if (Array.isArray(saved)) {
+      const valid = saved.filter(
+        (route) =>
+          typeof route === "string" &&
+          (Object.hasOwn(files, route) ||
+            (route.startsWith("project/") && isRepositoryName(route.slice(8)))),
+      );
+      return [...new Map(valid.map((route) => [route.toLowerCase(), route])).values()];
+    }
+  } catch {
+    // The workspace still works when session storage is unavailable.
+  }
+  return defaults;
+}
+
+function saveOpenFiles() {
+  try {
+    sessionStorage.setItem(openFilesKey, JSON.stringify(openFiles));
+  } catch {
+    // Tabs can still be opened and closed for this page.
+  }
+}
+
 function parseRoute() {
   let hash = window.location.hash.slice(1);
   try {
@@ -683,7 +738,7 @@ function parseRoute() {
   } catch {
     return "home";
   }
-  if (Object.hasOwn(files, hash)) return hash;
+  if (hash === emptyEditorRoute || Object.hasOwn(files, hash)) return hash;
   if (hash.startsWith("project/") && isRepositoryName(hash.slice(8))) {
     const repo = repositories.find(
       (repo) => routeFor(repo).toLowerCase() === hash.toLowerCase(),
@@ -700,29 +755,111 @@ function renderMissingProject() {
     : "This repository is unavailable in the current public GitHub list.";
   view.innerHTML = `<a class="back-link" href="#projects">${icon("arrow")} All repositories</a>${pageHeader("GitHub repository", loading ? "Loading repository" : "Repository unavailable", description)}${footer()}`;
 }
-function renderTabs(route, repo) {
-  const openFiles = ["home", "projects", "about", "activity"];
-  if (!openFiles.includes(route)) openFiles.push(route);
-  const markup = openFiles
-    .map((key) => {
-      const [style, mark] = repo ? repoStyle(repo) : ["generic", icon("box")];
-      const file = files[key] || {
-        name: key.slice(8),
-        icon: style,
-        label: mark,
-      };
-      const active = key === route;
-      return `<a class="tab${active ? " active" : ""}" href="#${key}" data-route="${key}" ${active ? 'aria-current="page"' : ""}><span class="file-icon ${file.icon}">${file.label}</span>${escapeHtml(file.name)}${active ? '<span class="tab-dot"></span>' : ""}</a>`;
-    })
-    .join("");
-  tabs.innerHTML = `${markup}<span class="tabs-spacer"></span><span class="preview-label"><span></span> Preview</span>`;
-  const activeTab = tabs.querySelector(".active");
-  if (
-    activeTab &&
-    activeTab.offsetLeft + activeTab.offsetWidth > tabs.clientWidth
-  )
-    tabs.scrollLeft = activeTab.offsetLeft;
+function renderEmptyEditor() {
+  view.innerHTML = `<section class="empty-editor" aria-labelledby="empty-editor-title">
+    <span class="empty-editor-icon">${icon("code")}</span>
+    <h1 id="empty-editor-title">No file open</h1>
+    <p>Open a file from the Explorer or use Quick Open to find a page or repository.</p>
+    <div class="page-actions">
+      <a class="button primary" href="#home">${icon("files")} Open README.md</a>
+      <button class="button secondary" id="empty-editor-search">${icon("search")} Quick Open</button>
+    </div>
+  </section>`;
+  document.querySelector("#empty-editor-search").addEventListener("click", openSearch);
 }
+
+function renderTabs(route, revealActive = true) {
+  const scrollLeft = tabs.scrollLeft;
+  const markup = openFiles.map((key) => {
+    const repo = repositories.find(
+      (item) => routeFor(item).toLowerCase() === key.toLowerCase(),
+    );
+    const [style, mark] = repo ? repoStyle(repo) : ["generic", icon("box")];
+    const file = files[key];
+    const name = file?.name || repo?.name || key.slice(8);
+    const label = file ? `${file.title} (${name})` : name;
+    const active = key === route;
+    const fileMark = file ? escapeHtml(file.label) : mark;
+    return `<div class="tab${active ? " active" : ""}">
+      <a class="tab-link" href="#${escapeHtml(key)}" data-route="${escapeHtml(key)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"${active ? ' aria-current="page"' : ""}>
+        <span class="file-icon ${file?.icon || style}" aria-hidden="true">${fileMark}</span><span class="tab-name">${escapeHtml(name)}</span>
+      </a>
+      <button class="tab-close" type="button" data-close-route="${escapeHtml(key)}" aria-label="Close ${escapeHtml(name)}" title="Close ${escapeHtml(name)}">${icon("close")}</button>
+    </div>`;
+  }).join("");
+  tabs.innerHTML = `${markup}<button class="tab-new" type="button" aria-label="Open file" title="Open file (Ctrl K)">${icon("plus")}</button><span class="tabs-spacer"></span>${route === emptyEditorRoute ? "" : '<span class="preview-label"><span></span> Preview</span>'}`;
+  tabs.scrollLeft = scrollLeft;
+  if (revealActive) revealTab(tabs.querySelector(".tab.active"));
+}
+
+function revealTab(tab) {
+  if (!tab) return;
+  const bounds = tab.getBoundingClientRect();
+  const tabBounds = tabs.getBoundingClientRect();
+  if (bounds.left < tabBounds.left)
+    tabs.scrollLeft -= tabBounds.left - bounds.left;
+  else if (bounds.right > tabBounds.right)
+    tabs.scrollLeft += bounds.right - tabBounds.right;
+}
+
+function openFile(route) {
+  if (route === emptyEditorRoute) return;
+  const index = openFiles.findIndex(
+    (key) => key.toLowerCase() === route.toLowerCase(),
+  );
+  if (index === -1) {
+    openFiles.push(route);
+    saveOpenFiles();
+  } else if (openFiles[index] !== route) {
+    openFiles[index] = route;
+    saveOpenFiles();
+  }
+}
+
+function focusTab(route) {
+  const link = [...tabs.querySelectorAll(".tab-link")].find(
+    (item) => item.dataset.route === route,
+  );
+  if (!link) return;
+  revealTab(link.closest(".tab"));
+  link.focus({ preventScroll: true });
+}
+
+function closeFile(route) {
+  const index = openFiles.indexOf(route);
+  if (index === -1) return;
+  openFiles.splice(index, 1);
+  saveOpenFiles();
+  const neighbor = openFiles[index] || openFiles[index - 1];
+
+  if (route === currentRoute) {
+    const nextRoute = neighbor || emptyEditorRoute;
+    history.replaceState(history.state, "", `#${nextRoute}`);
+    renderRoute();
+  } else {
+    renderTabs(currentRoute, false);
+  }
+  if (neighbor) focusTab(neighbor);
+}
+
+tabs.addEventListener("click", (event) => {
+  const closeButton = event.target.closest("[data-close-route]");
+  if (closeButton) closeFile(closeButton.dataset.closeRoute);
+  else if (event.target.closest(".tab-new")) openSearch();
+});
+
+function renderBreadcrumb(route, repo) {
+  const file = files[route];
+  const name = file?.name || repo?.name || route.slice(8);
+  const breadcrumb = document.querySelector("#breadcrumb");
+  const root = '<a href="#home">workspace</a>';
+  breadcrumb.innerHTML = route === emptyEditorRoute
+    ? root
+    : `${root}${icon("chevron")}${route.startsWith("project/") ? `<a href="#projects">repositories</a>${icon("chevron")}` : ""}<span class="breadcrumb-current">${escapeHtml(name)}</span>`;
+  document.querySelector("#status-language").textContent =
+    route === emptyEditorRoute ? "No file open" : file?.mode || repo?.language || "Repository";
+}
+
 function updateActiveLinks(route) {
   document.querySelectorAll(".tree-link, .activity a").forEach((link) => {
     const active =
@@ -736,17 +873,19 @@ function updateActiveLinks(route) {
   });
 }
 function renderRoute(refresh = false) {
-  if (window.location.hash === "#content" && !refresh) return;
+  if (window.location.hash === "#content" && currentRoute && !refresh) return;
   const route =
-    window.location.hash === "#content" ? currentRoute : parseRoute();
+    window.location.hash === "#content" && currentRoute ? currentRoute : parseRoute();
   if (route === currentRoute && !refresh) return;
+  const isNavigation = currentRoute && !refresh;
+  const moveFocus =
+    isNavigation && !terminal.contains(document.activeElement);
   currentRoute = route;
+  openFile(route);
+  view.classList.toggle("empty-editor-view", route === emptyEditorRoute);
   const repo = repositories.find((item) => routeFor(item) === route);
-  const file = files[route] || {
-    name: route.slice(8),
-    type: repo?.language || "Repository",
-  };
-  if (route === "home") {
+  if (route === emptyEditorRoute) renderEmptyEditor();
+  else if (route === "home") {
     view.innerHTML = homeMarkup;
     document.querySelector("#home-year").textContent = new Date().getFullYear();
     renderFeaturedProjects();
@@ -761,10 +900,8 @@ function renderRoute(refresh = false) {
   else if (route === "contact") renderContact();
   else if (repo) renderProject(repo);
   else renderMissingProject();
-  renderTabs(route, repo);
-  document.querySelector("#breadcrumb").innerHTML =
-    `<span>workspace</span>${icon("chevron")}${route.startsWith("project/") ? `<span>repositories</span>${icon("chevron")}` : ""}<span class="breadcrumb-current">${escapeHtml(file.name)}</span>`;
-  document.querySelector("#status-language").textContent = file.type;
+  renderTabs(route);
+  renderBreadcrumb(route, repo);
   updateActiveLinks(route);
   bindProfile();
   updatePageTitle();
@@ -772,6 +909,7 @@ function renderRoute(refresh = false) {
     editor.scrollTop = 0;
     if (window.matchMedia("(max-width: 640px)").matches) window.scrollTo(0, 0);
     closeMobileExplorer();
+    if (moveFocus) editor.focus({ preventScroll: true });
   }
 }
 function updatePageTitle() {
@@ -780,7 +918,7 @@ function updatePageTitle() {
   document.title =
     currentRoute === "home"
       ? `${name} — Developer Portfolio`
-      : `${repo?.title || files[currentRoute]?.detail || currentRoute.slice(8)} — ${name}`;
+      : `${currentRoute === emptyEditorRoute ? "Workspace" : repo?.title || files[currentRoute]?.detail || currentRoute.slice(8)} — ${name}`;
 }
 function navigate(route) {
   if (currentRoute === route) {
@@ -793,6 +931,8 @@ function navigate(route) {
 // Explorer panel and folders.
 const explorerToggle = document.querySelector("#explorer-toggle");
 const mobileMenu = document.querySelector("#mobile-menu");
+const explorer = document.querySelector("#explorer");
+const editorArea = document.querySelector(".editor-area");
 const narrowLayout = window.matchMedia("(max-width: 900px)");
 function syncExplorer() {
   const visible = narrowLayout.matches
@@ -801,34 +941,50 @@ function syncExplorer() {
   explorerToggle.classList.toggle("active", visible);
   explorerToggle.setAttribute("aria-expanded", String(visible));
   mobileMenu.setAttribute("aria-expanded", String(visible));
+  editorArea.inert = narrowLayout.matches && visible;
 }
 function closeMobileExplorer() {
+  const hadFocus =
+    workspace.classList.contains("mobile-explorer-open") &&
+    explorer.contains(document.activeElement);
   workspace.classList.remove("mobile-explorer-open");
   syncExplorer();
+  if (hadFocus) {
+    const trigger = window.matchMedia("(max-width: 640px)").matches
+      ? mobileMenu
+      : explorerToggle;
+    trigger.focus();
+  }
 }
 function toggleExplorer() {
   if (narrowLayout.matches) {
-    workspace.classList.remove("explorer-collapsed");
-    workspace.classList.toggle("mobile-explorer-open");
-  } else workspace.classList.toggle("explorer-collapsed");
+    if (workspace.classList.contains("mobile-explorer-open")) {
+      closeMobileExplorer();
+      return;
+    }
+    workspace.classList.add("mobile-explorer-open");
+    syncExplorer();
+    (explorer.querySelector(".tree-link.active:not([hidden])") ||
+      document.querySelector("#tree-toggle")).focus();
+    return;
+  }
+  workspace.classList.toggle("explorer-collapsed");
   syncExplorer();
 }
 explorerToggle.addEventListener("click", toggleExplorer);
 mobileMenu.addEventListener("click", toggleExplorer);
-document.querySelector("#explorer").addEventListener("click", (event) => {
-  if (narrowLayout.matches && event.target.closest("a[data-route]"))
-    closeMobileExplorer();
+document.querySelector("#explorer-backdrop").addEventListener("click", closeMobileExplorer);
+document.querySelector(".skip-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  closeMobileExplorer();
+  editor.focus();
 });
-editor.addEventListener("click", () => {
-  if (
-    narrowLayout.matches &&
-    workspace.classList.contains("mobile-explorer-open")
-  )
+explorer.addEventListener("click", (event) => {
+  if (narrowLayout.matches && event.target.closest("a[data-route]"))
     closeMobileExplorer();
 });
 narrowLayout.addEventListener("change", () => {
   closeMobileExplorer();
-  workspace.classList.remove("explorer-collapsed");
   syncExplorer();
 });
 for (const id of ["tree-toggle", "repo-toggle"]) {
@@ -874,11 +1030,13 @@ themeButton.addEventListener("click", toggleTheme);
 const searchDialog = document.querySelector("#search-dialog");
 const searchInput = document.querySelector("#search-input");
 const resultsContainer = document.querySelector("#search-results");
+const searchFeedback = document.querySelector("#search-feedback");
 const searchableFiles = [
   ...Object.entries(files).map(([route, file]) => ({
     route,
     name: file.name,
     detail: file.detail,
+    keywords: file.title,
     mark: `<span class="file-icon ${file.icon}">${file.label}</span>`,
   })),
 ];
@@ -893,6 +1051,7 @@ function updateSearch() {
       route: "projects",
       name: project.name,
       detail: project.domain,
+      keywords: `${project.category} ${project.description}`,
       mark: icon("link"),
     })),
     {
@@ -911,44 +1070,71 @@ function updateSearch() {
       route: routeFor(repo),
       name: repo.name,
       detail: repo.title,
+      keywords: `${repo.language || ""} ${repo.description}`,
       mark: icon("box"),
     })),
   ];
   searchResults = searchableItems.filter((item) =>
-    `${item.name} ${item.detail}`.toLowerCase().includes(search),
+    `${item.name} ${item.detail} ${item.keywords || ""}`.toLowerCase().includes(search),
   );
   selectedResult = 0;
   renderSearchResults();
 }
 function renderSearchResults() {
-  resultsContainer.innerHTML = searchResults.length
-    ? searchResults
-        .map(
-          (item, index) =>
-            `<button class="search-item${selectedResult === index ? " selected" : ""}" data-index="${index}">${item.mark}<span>${escapeHtml(item.name)}</span><small>${escapeHtml(item.detail)}</small></button>`,
-        )
-        .join("")
-    : '<p class="empty-state">No matching files or repositories.</p>';
+  resultsContainer.hidden = !searchResults.length;
+  searchFeedback.textContent = searchResults.length
+    ? ""
+    : "No matching pages or repositories.";
+  resultsContainer.innerHTML = searchResults
+    .map(
+      (item, index) =>
+        `<button class="search-item" role="option" id="search-option-${index}" aria-selected="false" tabindex="-1" data-index="${index}">${item.mark}<span>${escapeHtml(item.name)}</span><small>${escapeHtml(item.detail)}</small></button>`,
+    )
+    .join("");
+  updateSelectedSearchResult();
 }
+
+function updateSelectedSearchResult() {
+  for (const option of resultsContainer.querySelectorAll("[role=option]")) {
+    const selected = Number(option.dataset.index) === selectedResult;
+    option.classList.toggle("selected", selected);
+    option.setAttribute("aria-selected", String(selected));
+  }
+  const selected = resultsContainer.querySelector(".selected");
+  searchInput.setAttribute("aria-expanded", String(searchDialog.open && !!selected));
+  if (selected) {
+    searchInput.setAttribute("aria-activedescendant", selected.id);
+  } else {
+    searchInput.removeAttribute("aria-activedescendant");
+  }
+}
+
 function openSearch() {
   if (searchDialog.open) return;
+  closeMobileExplorer();
   searchTrigger = document.activeElement;
   searchInput.value = "";
-  updateSearch();
   searchDialog.showModal();
+  updateSearch();
   searchInput.focus();
 }
 function selectSearchResult(index) {
   if (!searchResults[index]) return;
+  const route = searchResults[index].route;
+  if (currentRoute !== route) searchTrigger = null;
   searchDialog.close();
-  navigate(searchResults[index].route);
+  navigate(route);
 }
 for (const id of ["open-search", "rail-search"])
   document.querySelector(`#${id}`).addEventListener("click", openSearch);
 document
   .querySelector("#search-close")
   .addEventListener("click", () => searchDialog.close());
-searchDialog.addEventListener("close", () => searchTrigger?.focus());
+searchDialog.addEventListener("close", () => {
+  searchInput.setAttribute("aria-expanded", "false");
+  searchInput.removeAttribute("aria-activedescendant");
+  searchTrigger?.focus();
+});
 searchDialog.addEventListener("click", (event) => {
   if (event.target === searchDialog) searchDialog.close();
 });
@@ -958,6 +1144,11 @@ resultsContainer.addEventListener("click", (event) => {
   if (result) selectSearchResult(Number(result.dataset.index));
 });
 searchDialog.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    searchDialog.close();
+    return;
+  }
   if (!searchResults.length) return;
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();
@@ -966,7 +1157,7 @@ searchDialog.addEventListener("keydown", (event) => {
         (event.key === "ArrowDown" ? 1 : -1) +
         searchResults.length) %
       searchResults.length;
-    renderSearchResults();
+    updateSelectedSearchResult();
     resultsContainer
       .querySelector(".selected")
       .scrollIntoView({ block: "nearest" });
@@ -980,6 +1171,11 @@ document.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     openSearch();
+  }
+  if (event.ctrlKey && event.code === "Backquote" && !searchDialog.open) {
+    event.preventDefault();
+    closeMobileExplorer();
+    toggleTerminal();
   }
   if (event.key === "Escape" && !searchDialog.open) closeMobileExplorer();
 });
@@ -996,7 +1192,11 @@ function toggleTerminal(force) {
   const visible = typeof force === "boolean" ? force : terminal.hidden;
   terminal.hidden = !visible;
   railTerminal.setAttribute("aria-expanded", String(visible));
+  document.querySelector("#status-terminal").setAttribute("aria-expanded", String(visible));
   if (visible) commandInput.focus();
+  else if (terminal.contains(document.activeElement)) {
+    document.querySelector("#status-terminal").focus();
+  }
 }
 function printTerminal(text, color) {
   const line = document.createElement("p");
@@ -1110,15 +1310,21 @@ function updateRepositoryViews(dataChanged) {
     repositorySyncLabel();
 }
 
-function updateAccountViews() {
+function updateAccountViews(profileChanged, activityChanged, calendarChanged) {
   if (currentRoute === "home") {
-    updateHomeProfile();
-    renderGithubStats();
-  } else if (currentRoute === "about") renderAbout();
-  else if (currentRoute === "activity") renderGithubActivity();
-  else if (currentRoute === "contact") renderContact();
-  bindProfile();
-  updatePageTitle();
+    if (profileChanged) updateHomeProfile();
+    if (profileChanged || calendarChanged) renderGithubStats();
+  } else if (currentRoute === "about" && profileChanged) renderAbout();
+  else if (
+    currentRoute === "activity" &&
+    (profileChanged || activityChanged || calendarChanged)
+  ) renderGithubActivity();
+  else if (currentRoute === "contact" && profileChanged) renderContact();
+  if (profileChanged) {
+    bindProfile();
+    updatePageTitle();
+  }
+  updateAccountStatus();
 }
 
 function refreshGithubData() {
@@ -1132,6 +1338,8 @@ updateRepositoryChrome();
 window.addEventListener("hashchange", () => renderRoute());
 renderRoute();
 syncExplorer();
+if (window.matchMedia("(max-width: 640px), (max-height: 720px)").matches)
+  toggleTerminal(false);
 updateRepositoryViews(false);
 // A newly shared repository link may be newer than the local cache.
 if (

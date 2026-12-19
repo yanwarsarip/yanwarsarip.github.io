@@ -210,7 +210,9 @@ async function refreshPublishedCalendar() {
   if (syncedAt > calendarFetchedAt && Array.isArray(snapshot.calendar?.days)) {
     calendarFetchedAt = syncedAt;
     calendarData = snapshot.calendar;
+    return true;
   }
+  return false;
 }
 
 async function refreshAccountData() {
@@ -218,11 +220,18 @@ async function refreshAccountData() {
   accountSyncing = true;
   nextAccountRefresh = Date.now() + refreshInterval;
   updateAccountStatus();
-  const [profileResult, activityResult] = await Promise.allSettled([
+  const [profileResult, activityResult, calendarResult] = await Promise.allSettled([
     requestAccountData("").then(({ data }) => normalizePublicProfile(data)),
     fetchPublicActivity(),
     refreshPublishedCalendar(),
   ]);
+  const profileChanged =
+    profileResult.status === "fulfilled" &&
+    JSON.stringify(profileState.data) !== JSON.stringify(profileResult.value);
+  const activityChanged =
+    activityResult.status === "fulfilled" &&
+    JSON.stringify(activityState.data) !== JSON.stringify(activityResult.value);
+  const calendarChanged = calendarResult.status === "fulfilled" && calendarResult.value;
   for (const [state, result] of [
     [profileState, profileResult],
     [activityState, activityResult],
@@ -235,7 +244,7 @@ async function refreshAccountData() {
   }
   saveAccountCache();
   accountSyncing = false;
-  updateAccountViews();
+  updateAccountViews(profileChanged, activityChanged, calendarChanged);
 }
 
 function dateLabel(value, withTime = false) {

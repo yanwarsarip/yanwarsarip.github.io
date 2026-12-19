@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#111419" />
+    <meta name="theme-color" content="#171b22" />
     <meta
       name="description"
-      content="Yanwar Sarip — software developer in Indonesia. Explore PHP, Laravel, TypeScript and open-source projects from ripyanr."
+      content="Yanwar Sarip, software developer in Indonesia. Explore web applications, Laravel and TypeScript SDKs, open-source projects, and ways to get in touch."
     />
     <meta property="og:title" content="Yanwar Sarip — Developer Portfolio" />
     <meta
@@ -17,7 +17,18 @@
     <meta property="og:url" content="https://yanwarsarip.github.io/" />
     <link rel="canonical" href="https://yanwarsarip.github.io/" />
     <link rel="icon" href="assets/avatar.png" />
+    <meta property="og:image" content="https://yanwarsarip.github.io/assets/avatar.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
+    <script>
+      try {
+        if (localStorage.getItem("portfolio-theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+          document.querySelector('meta[name="theme-color"]').content = "#edf0ed";
+        }
+      } catch {}
+    </script>
     <title>Yanwar Sarip — Developer Portfolio</title>
     <script src="data/github.js" defer></script>
     <script src="github-account.js" defer></script>
@@ -106,6 +117,9 @@
           d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
         />
       </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
       <symbol id="i-close" viewBox="0 0 24 24">
         <path d="m6 6 12 12M18 6 6 18" />
       </symbol>
@@ -136,21 +150,22 @@
             class="icon-button mobile-menu"
             id="mobile-menu"
             aria-label="Toggle explorer"
+            aria-controls="explorer"
             aria-expanded="false"
           >
-            <svg><use href="#i-menu" /></svg>
+            <svg aria-hidden="true"><use href="#i-menu" /></svg>
           </button>
           <a class="brand" href="#home" aria-label="Yanwar Sarip home"
             ><span class="brand-mark"
-              ><svg><use href="#i-code" /></svg></span
+              ><svg aria-hidden="true"><use href="#i-code" /></svg></span
             ><span
               >yanwar<span class="brand-dot">.</span
               ><small> portfolio</small></span
             ></a
           >
         </div>
-        <button class="command-trigger" id="open-search">
-          <svg><use href="#i-search" /></svg><span>Quick open...</span
+        <button class="command-trigger" id="open-search" aria-label="Search portfolio" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#i-search" /></svg><span>Quick open...</span
           ><kbd>Ctrl K</kbd>
         </button>
         <div class="top-actions">
@@ -160,16 +175,17 @@
             aria-label="Switch to light theme"
             title="Toggle theme"
           >
-            <svg><use href="#i-moon" /></svg>
+            <svg aria-hidden="true"><use href="#i-moon" /></svg>
           </button>
           <span class="top-divider"></span>
           <a
             class="github-top"
+            aria-label="GitHub profile"
             href="https://github.com/ripyanr"
             target="_blank"
             rel="noopener noreferrer"
-            ><svg><use href="#i-github" /></svg><span>GitHub</span
-            ><svg class="external"><use href="#i-external" /></svg
+            ><svg aria-hidden="true"><use href="#i-github" /></svg><span>GitHub</span
+            ><svg class="external" aria-hidden="true"><use href="#i-external" /></svg
           ></a>
         </div>
       </header>
@@ -180,17 +196,19 @@
             id="explorer-toggle"
             title="Explorer"
             aria-label="Toggle explorer"
+            aria-controls="explorer"
             aria-expanded="true"
           >
-            <svg><use href="#i-files" /></svg>
+            <svg aria-hidden="true"><use href="#i-files" /></svg>
           </button>
           <button
             class="activity-button"
             id="rail-search"
             title="Search"
-            aria-label="Search workspace"
+            aria-label="Search portfolio"
+            aria-haspopup="dialog"
           >
-            <svg><use href="#i-search" /></svg>
+            <svg aria-hidden="true"><use href="#i-search" /></svg>
           </button>
           <a
             class="activity-button"
@@ -198,7 +216,7 @@
             data-route="projects"
             aria-label="Repositories"
             title="Repositories"
-            ><svg><use href="#i-git" /></svg
+            ><svg aria-hidden="true"><use href="#i-git" /></svg
           ></a>
           <a
             class="activity-button"
@@ -206,16 +224,17 @@
             data-route="activity"
             aria-label="GitHub activity"
             title="GitHub activity"
-            ><svg><use href="#i-clock" /></svg
+            ><svg aria-hidden="true"><use href="#i-clock" /></svg
           ></a>
           <button
             class="activity-button"
             id="rail-terminal"
-            title="Terminal"
+            title="Terminal (Ctrl + `)"
             aria-label="Toggle terminal"
+            aria-controls="terminal"
             aria-expanded="true"
           >
-            <svg><use href="#i-terminal" /></svg>
+            <svg aria-hidden="true"><use href="#i-terminal" /></svg>
           </button>
           <a
             class="activity-button activity-bottom"
@@ -223,7 +242,7 @@
             data-route="about"
             title="Profile"
             aria-label="About Yanwar"
-            ><svg><use href="#i-user" /></svg
+            ><svg aria-hidden="true"><use href="#i-user" /></svg
           ></a>
         </nav>
         <aside class="explorer" id="explorer" aria-label="Portfolio explorer">
@@ -235,30 +254,30 @@
               aria-controls="tree-files"
               aria-expanded="true"
             >
-              <svg><use href="#i-down" /></svg
-              ><svg class="folder-icon"><use href="#i-folder" /></svg>
+              <svg aria-hidden="true"><use href="#i-down" /></svg
+              ><svg class="folder-icon" aria-hidden="true"><use href="#i-folder" /></svg>
               YANWARSARIP.GITHUB.IO
             </button>
             <div class="tree-files" id="tree-files">
-              <a href="#home" class="tree-link" data-route="home"
+              <a href="#home" class="tree-link" data-route="home" aria-label="Home (README.md)"
                 ><span class="file-icon md">M↓</span><span>README.md</span
                 ><span class="selection-dot"></span
               ></a>
-              <a href="#about" class="tree-link" data-route="about"
+              <a href="#about" class="tree-link" data-route="about" aria-label="About (about.json)"
                 ><span class="file-icon json">{ }</span
                 ><span>about.json</span></a
               >
-              <a href="#projects" class="tree-link" data-route="projects"
+              <a href="#projects" class="tree-link" data-route="projects" aria-label="Projects (projects.ts)"
                 ><span class="file-icon ts">TS</span><span>projects.ts</span
                 ><span class="tree-count" id="repository-count">17</span></a
               >
-              <a href="#activity" class="tree-link" data-route="activity"
+              <a href="#activity" class="tree-link" data-route="activity" aria-label="Activity (activity.log)"
                 ><span class="file-icon sh">↳</span><span>activity.log</span></a
               >
-              <a href="#skills" class="tree-link" data-route="skills"
+              <a href="#skills" class="tree-link" data-route="skills" aria-label="Skills (skills.css)"
                 ><span class="file-icon css">#</span><span>skills.css</span></a
               >
-              <a href="#contact" class="tree-link" data-route="contact"
+              <a href="#contact" class="tree-link" data-route="contact" aria-label="Contact (contact.sh)"
                 ><span class="file-icon sh">&gt;_</span
                 ><span>contact.sh</span></a
               >
@@ -268,8 +287,8 @@
                 aria-controls="repo-tree"
                 aria-expanded="true"
               >
-                <svg><use href="#i-down" /></svg
-                ><svg class="folder-icon"><use href="#i-folder" /></svg>
+                <svg aria-hidden="true"><use href="#i-down" /></svg
+                ><svg class="folder-icon" aria-hidden="true"><use href="#i-folder" /></svg>
                 repositories
               </button>
               <div id="repo-tree" class="repo-tree">
@@ -318,37 +337,31 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Open GitHub profile"
-                ><svg><use href="#i-external" /></svg
+                ><svg aria-hidden="true"><use href="#i-external" /></svg
               ></a>
             </div>
             <div class="mini-location">
-              <svg><use href="#i-pin" /></svg
+              <svg aria-hidden="true"><use href="#i-pin" /></svg
               ><span data-profile-location>Indonesia</span>
             </div>
           </div>
         </aside>
+        <div class="explorer-backdrop" id="explorer-backdrop" aria-hidden="true"></div>
         <div class="editor-area">
           <nav class="tabs" id="tabs" aria-label="Open files">
-            <a class="tab active" href="#home" data-route="home"
-              ><span class="file-icon md">M↓</span> README.md
-              <span class="tab-dot"></span
-            ></a>
-            <a class="tab" href="#projects" data-route="projects"
-              ><span class="file-icon ts">TS</span> projects.ts</a
-            >
-            <a class="tab" href="#about" data-route="about"
-              ><span class="file-icon json">{ }</span> about.json</a
-            >
-            <span class="tabs-spacer"></span>
+            <div class="tab active">
+              <a class="tab-link" href="#home" data-route="home" aria-current="page"><span class="file-icon md" aria-hidden="true">M↓</span> README.md</a>
+            </div>
+            <div class="tabs-spacer"></div>
             <span class="preview-label"><span></span> Preview</span>
           </nav>
-          <div class="breadcrumb" id="breadcrumb">
-            <span>workspace</span><svg><use href="#i-chevron" /></svg
-            ><span class="breadcrumb-current">README.md</span>
-          </div>
+          <nav class="breadcrumb" id="breadcrumb" aria-label="Current workspace file">
+            <a href="#home">workspace</a><svg aria-hidden="true"><use href="#i-chevron" /></svg>
+            <span class="breadcrumb-current">README.md</span>
+          </nav>
           <main class="editor-content" id="content" tabindex="-1">
             <div id="view" class="view">
-              <section class="hero">
+              <section class="hero" aria-labelledby="hero-name">
                 <div class="hero-copy">
                   <p class="code-comment"><span>//</span> Hello, world!</p>
                   <h1 id="hero-name">
@@ -365,9 +378,9 @@
                   </p>
                   <div class="hero-actions">
                     <a class="button primary" href="#projects"
-                      >Explore my work <svg><use href="#i-arrow" /></svg></a
+                      >Explore my work <svg aria-hidden="true"><use href="#i-arrow" /></svg></a
                     ><a class="button secondary" href="#contact"
-                      >Get in touch <svg><use href="#i-external" /></svg
+                      >Get in touch <svg aria-hidden="true"><use href="#i-external" /></svg
                     ></a>
                   </div>
                 </div>
@@ -382,7 +395,7 @@
                   </div>
                   <div class="code-window-body">
                     <div class="code-line">
-                      <span class="line-no">01</span
+                      <span class="line-no" aria-hidden="true">01</span
                       ><code
                         ><span class="syntax-comment"
                           >// A little about me</span
@@ -390,14 +403,14 @@
                       >
                     </div>
                     <div class="code-line">
-                      <span class="line-no">02</span
+                      <span class="line-no" aria-hidden="true">02</span
                       ><code
                         ><span class="syntax-keyword">const</span>
                         <span class="syntax-name">developer</span> = {</code
                       >
                     </div>
                     <div class="code-line">
-                      <span class="line-no">03</span
+                      <span class="line-no" aria-hidden="true">03</span
                       ><code
                         >&nbsp; name:
                         <span class="syntax-string" id="code-profile-name"
@@ -406,7 +419,7 @@
                       >
                     </div>
                     <div class="code-line">
-                      <span class="line-no">04</span
+                      <span class="line-no" aria-hidden="true">04</span
                       ><code
                         >&nbsp; location:
                         <span class="syntax-string" id="code-profile-location"
@@ -415,7 +428,7 @@
                       >
                     </div>
                     <div class="code-line">
-                      <span class="line-no">05</span
+                      <span class="line-no" aria-hidden="true">05</span
                       ><code
                         >&nbsp; company:
                         <span class="syntax-string" id="code-profile-company"
@@ -424,24 +437,24 @@
                       >
                     </div>
                     <div class="code-line">
-                      <span class="line-no">06</span
+                      <span class="line-no" aria-hidden="true">06</span
                       ><code
                         >&nbsp; stack: [<span class="syntax-string">'PHP'</span
                         >, <span class="syntax-string">'TS'</span>],</code
                       >
                     </div>
                     <div class="code-line">
-                      <span class="line-no">07</span
+                      <span class="line-no" aria-hidden="true">07</span
                       ><code
                         >&nbsp; github:
                         <span class="syntax-string">'ripyanr'</span>,</code
                       >
                     </div>
                     <div class="code-line">
-                      <span class="line-no">08</span><code>};</code>
+                      <span class="line-no" aria-hidden="true">08</span><code>};</code>
                     </div>
                     <div class="code-line">
-                      <span class="line-no">09</span
+                      <span class="line-no" aria-hidden="true">09</span
                       ><code
                         ><span class="syntax-keyword">export default</span>
                         <span class="syntax-name">developer</span>;</code
@@ -454,7 +467,7 @@
                       href="https://github.com/ripyanr"
                       target="_blank"
                       rel="noopener noreferrer"
-                      >github.com/ripyanr <svg><use href="#i-external" /></svg
+                      >github.com/ripyanr <svg aria-hidden="true"><use href="#i-external" /></svg
                     ></a>
                   </div>
                 </div>
@@ -466,19 +479,23 @@
                 <div class="section-heading">
                   <h2 id="home-web-projects-title">Web projects</h2>
                   <a class="text-link" href="#projects"
-                    >View all projects <svg><use href="#i-arrow" /></svg
+                    >View all projects <svg aria-hidden="true"><use href="#i-arrow" /></svg
                   ></a>
                 </div>
                 <div
                   class="website-project-grid"
                   id="home-website-projects"
                 ></div>
+                <noscript>
+                  <p>Explore <a class="inline-project-link" href="https://reducates.com/">Reducates</a> and <a class="inline-project-link" href="https://encollaborate.io/">En-Collaborate</a>.</p>
+                  <p>JavaScript enables the full portfolio. You can also <a class="inline-project-link" href="https://github.com/ripyanr">browse my GitHub repositories</a> or <a class="inline-project-link" href="mailto:ripyanr.us@gmail.com">contact me by email</a>.</p>
+                </noscript>
               </section>
               <section class="selected-work" aria-labelledby="selected-title">
                 <div class="section-heading">
                   <div><h2 id="selected-title">Selected repositories</h2></div>
                   <a class="text-link" href="#projects"
-                    >View all repositories <svg><use href="#i-arrow" /></svg
+                    >View all repositories <svg aria-hidden="true"><use href="#i-arrow" /></svg
                   ></a>
                 </div>
                 <div class="project-grid home-projects" id="featured-projects">
@@ -492,7 +509,7 @@
                         aria-label="RAccount SSO on GitHub"
                         target="_blank"
                         rel="noopener noreferrer"
-                        ><svg><use href="#i-external" /></svg
+                        ><svg aria-hidden="true"><use href="#i-external" /></svg
                       ></a>
                     </div>
                     <h3><a href="#project/raccount-sso">RAccount SSO</a></h3>
@@ -515,7 +532,7 @@
                         aria-label="Laravel SSO on GitHub"
                         target="_blank"
                         rel="noopener noreferrer"
-                        ><svg><use href="#i-external" /></svg
+                        ><svg aria-hidden="true"><use href="#i-external" /></svg
                       ></a>
                     </div>
                     <h3>
@@ -540,7 +557,7 @@
                         aria-label="IDICT on GitHub"
                         target="_blank"
                         rel="noopener noreferrer"
-                        ><svg><use href="#i-external" /></svg
+                        ><svg aria-hidden="true"><use href="#i-external" /></svg
                       ></a>
                     </div>
                     <h3><a href="#project/idict">IDICT</a></h3>
@@ -559,7 +576,7 @@
                 <div class="section-heading compact">
                   <div><h2 id="stack-title">My toolkit</h2></div>
                   <a class="text-link" href="#skills"
-                    >See skills <svg><use href="#i-arrow" /></svg
+                    >See skills <svg aria-hidden="true"><use href="#i-arrow" /></svg
                   ></a>
                 </div>
                 <div class="toolkit">
@@ -578,7 +595,7 @@
                 <div class="section-heading compact">
                   <h2 id="github-overview-title">GitHub at a glance</h2>
                   <a class="text-link" href="#activity"
-                    >View activity <svg><use href="#i-arrow" /></svg
+                    >View activity <svg aria-hidden="true"><use href="#i-arrow" /></svg
                   ></a>
                 </div>
                 <div class="github-stats" id="home-github-stats"></div>
@@ -588,7 +605,7 @@
                   >© <span id="home-year">2026</span>
                   <span data-profile-name>Yanwar Sarip</span></span
                 ><a href="#contact"
-                  >Let’s connect <svg><use href="#i-external" /></svg
+                  >Let’s connect <svg aria-hidden="true"><use href="#i-external" /></svg
                 ></a>
               </footer>
             </div>
@@ -600,7 +617,7 @@
           >
             <div class="terminal-toolbar">
               <div class="terminal-title">
-                <svg><use href="#i-terminal" /></svg> TERMINAL
+                <svg aria-hidden="true"><use href="#i-terminal" /></svg> TERMINAL
               </div>
               <div class="terminal-actions">
                 <span class="terminal-shell">portfolio shell</span
@@ -610,7 +627,7 @@
                   aria-label="Hide terminal"
                   title="Hide terminal"
                 >
-                  <svg><use href="#i-close" /></svg>
+                  <svg aria-hidden="true"><use href="#i-close" /></svg>
                 </button>
               </div>
             </div>
@@ -648,7 +665,7 @@
       <footer class="statusbar">
         <div>
           <span class="status-branch"
-            ><svg><use href="#i-git" /></svg> main</span
+            ><svg aria-hidden="true"><use href="#i-git" /></svg> main</span
           ><a
             href="https://github.com/ripyanr?tab=repositories"
             target="_blank"
@@ -658,8 +675,8 @@
           >
         </div>
         <div>
-          <button id="status-terminal" aria-label="Toggle terminal">
-            <svg><use href="#i-terminal" /></svg><span>Terminal</span></button
+          <button id="status-terminal" title="Terminal (Ctrl + `)" aria-label="Toggle terminal" aria-controls="terminal" aria-expanded="true">
+            <svg aria-hidden="true"><use href="#i-terminal" /></svg><span>Terminal</span></button
           ><span class="status-encoding">UTF-8</span
           ><span id="status-language">Markdown</span
           ><span class="status-copyright"
@@ -674,10 +691,14 @@
       aria-labelledby="search-title"
     >
       <div class="search-field">
-        <svg><use href="#i-search" /></svg
+        <svg aria-hidden="true"><use href="#i-search" /></svg
         ><input
           type="search"
           id="search-input"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="search-results"
           placeholder="Search portfolio..."
           aria-label="Search portfolio"
           autocomplete="off"
@@ -686,11 +707,12 @@
           id="search-close"
           aria-label="Close search"
         >
-          <svg><use href="#i-close" /></svg>
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
         </button>
       </div>
       <div class="search-section-title" id="search-title">QUICK OPEN</div>
-      <div class="search-results" id="search-results"></div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Search results"></div>
+      <p class="search-feedback" id="search-feedback" role="status"></p>
       <div class="search-footer">
         <span>↑ ↓ to navigate</span><span>Enter to open</span
         ><span>Esc to close</span>
